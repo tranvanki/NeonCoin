@@ -21,12 +21,14 @@ class Sparkline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUp = prices.length < 2 || prices.last >= prices.first;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return RepaintBoundary(
       child: CustomPaint(
         size: Size(width, height),
         painter: _SparklinePainter(
           prices: prices,
-          color: isUp ? AppColors.success : AppColors.error,
+          color:
+              isUp ? AppColors.trendUp(isDark) : AppColors.trendDown(isDark),
         ),
       ),
     );

@@ -140,7 +140,7 @@ class AppNetworkImage extends StatelessWidget {
         height: height,
         color: context.isDarkMode
             ? AppColors.surfaceVariantDark
-            : const Color.fromARGB(255, 8, 72, 199),
+            : AppColors.surfaceVariant,
         alignment: Alignment.center,
         child: const Icon(
           Icons.image_not_supported_outlined,

@@ -1,7 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:hhmmobile/views/widgets/market/market_overview.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hhmmobile/app/router/app_routes.dart';
+import 'package:hhmmobile/views/screens/coin/coin_detail.dart';
+import 'package:hhmmobile/views/widgets/market/global_stat.dart';
+
 import 'package:provider/provider.dart';
 
 import '../../../app/theme/app_dimens.dart';
@@ -56,6 +60,7 @@ class _MarketScreenState extends State<MarketScreen> {
     viewModel.clearFailure();
   }
 
+  /// Nạp thêm một trang khi danh sách còn cách đáy dưới ngưỡng quy định.
   bool _onScroll(ScrollNotification notification, MarketProvider viewModel) {
     if (notification.metrics.extentAfter < _loadMoreExtent) {
       unawaited(viewModel.loadMore());
@@ -106,6 +111,7 @@ class _MarketScreenState extends State<MarketScreen> {
     );
   }
 
+  /// Chọn nội dung danh sách theo trạng thái tải, lỗi, rỗng hoặc sẵn sàng.
   List<Widget> _bodySlivers(MarketProvider viewModel) {
     return switch (viewModel.state) {
       ViewState.idle || ViewState.loading => const [
@@ -150,6 +156,7 @@ class _MarketScreenState extends State<MarketScreen> {
   }
 }
 
+/// Bộ lọc danh sách giữa tất cả coin và coin đang thịnh hành.
 class _FilterBar extends StatelessWidget {
   const _FilterBar({required this.viewModel});
 
@@ -190,6 +197,7 @@ class _Columns {
   static const int capFlex = 4;
 }
 
+/// Tiêu đề các cột; chạm cột có mũi tên để đổi thứ tự sắp xếp.
 class _TableHeader extends StatelessWidget {
   const _TableHeader({required this.viewModel});
 
@@ -244,6 +252,7 @@ class _TableHeader extends StatelessWidget {
   }
 }
 
+/// Tên cột có thể sắp xếp, kèm mũi tên chỉ chiều tăng hoặc giảm.
 class _SortHeader extends StatelessWidget {
   const _SortHeader({
     required this.label,
@@ -293,80 +302,95 @@ class _SortHeader extends StatelessWidget {
   }
 }
 
+/// Một hàng giá gồm thứ hạng, tên/mã, giá, biến động 24 giờ và vốn hóa.
 class _CoinRow extends StatelessWidget {
-  const _CoinRow({required this.coin});
+  const _CoinRow({required this.coin, this.onTap});
 
   final CoinMarketModel coin;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final small = context.textStyles.bodySmall;
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.screenPadding,
-        vertical: AppSpacing.md,
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: _Columns.rank,
-            child: Text('${coin.marketCapRank ?? '—'}', style: small),
-          ),
-          Expanded(
-            flex: _Columns.coinFlex,
-            child: Row(
-              children: [
-                CoinLogo(imageUrl: coin.image, symbol: coin.symbol, size: 24),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        coin.symbol.toUpperCase(),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.textStyles.titleSmall,
-                      ),
-                      Text(
-                        coin.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            flex: _Columns.priceFlex,
-            child: _NumberCell(text: Formatters.usd(coin.currentPrice)),
-          ),
-          Expanded(
-            flex: _Columns.changeFlex,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: PriceChange(
-                  value: coin.priceChangePercentage24h,
-                  style: small,
-                ),
+    return Material(
+        color: Colors.transparent,
+        child: InkWell(
+            onTap: onTap ??
+                () => context.push(
+                      AppRoutes.coinDetailPath(coin.id),
+                      extra: coin,
+                    ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenPadding,
+                vertical: AppSpacing.md,
               ),
-            ),
-          ),
-          Expanded(
-            flex: _Columns.capFlex,
-            child: _NumberCell(text: Formatters.usdCompact(coin.marketCap)),
-          ),
-        ],
-      ),
-    );
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: _Columns.rank,
+                    child: Text('${coin.marketCapRank ?? '—'}', style: small),
+                  ),
+                  Expanded(
+                    flex: _Columns.coinFlex,
+                    child: Row(
+                      children: [
+                        CoinLogo(
+                            imageUrl: coin.image,
+                            symbol: coin.symbol,
+                            size: 24),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                coin.symbol.toUpperCase(),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.textStyles.titleSmall,
+                              ),
+                              Text(
+                                coin.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: small,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    flex: _Columns.priceFlex,
+                    child: _NumberCell(text: Formatters.usd(coin.currentPrice)),
+                  ),
+                  Expanded(
+                    flex: _Columns.changeFlex,
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: PriceChange(
+                          value: coin.priceChangePercentage24h,
+                          style: small,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    flex: _Columns.capFlex,
+                    child: _NumberCell(
+                        text: Formatters.usdCompact(coin.marketCap)),
+                  ),
+                ],
+              ),
+            )));
   }
 }
 
+/// Ô số căn phải và tự thu nhỏ khi không đủ chiều rộng.
 class _NumberCell extends StatelessWidget {
   const _NumberCell({required this.text});
 
@@ -384,6 +408,7 @@ class _NumberCell extends StatelessWidget {
   }
 }
 
+/// Chân danh sách: hiện trạng thái tải thêm hoặc nút thử lại khi lỗi.
 class _ListFooter extends StatelessWidget {
   const _ListFooter({required this.viewModel});
 

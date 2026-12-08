@@ -17,7 +17,7 @@ class AppRoutes {
   // MainShell: 0 home · 1 watchlist · 2 market · 3 global.
   static const String home = '/home';
   static const String watchlist = '/watchlist';
-  static const String market = '/market';
+  static const String market = '/chart';
   static const String global = '/global';
 
   /// Màn chọn nhiều coin thêm vào tab Theo dõi — nằm ngoài shell để che
@@ -69,6 +69,9 @@ class AppRoutes {
   static const String webview = '/webview';
   static const String productReviews = '/product/reviews';
 
+  //----Coin------------------
+  static const String coinDetail = '/coin/:id';
+  static const String coinSell = '/coin/:id/sell';
   //---Member
   static const memberOverview = '/member';
   static const memberHistory = '/member/history';
@@ -80,20 +83,11 @@ class AppRoutes {
 
   static String coinMarketPath(String vsCurrency) => '$market/$vsCurrency';
 
-  // static String coinMarketPath({String? vsCurrency, String? symbol}) {
-  //   final params = <String, String>{
-  //     if (categorySlug != null && categorySlug.isNotEmpty)
-  //       'category': categorySlug,
-  //     if (keyword != null && keyword.isNotEmpty) 'q': keyword,
-  //   };
-  //   if (params.isEmpty) return productList;
-  //   final query = params.entries
-  //       .map((e) => '${e.key}=${Uri.encodeComponent(e.value)}')
-  //       .join('&');
-  //   return '$productList?$query';
-  // }
+  static String coinDetailPath(String coinId) =>
+      '/coin/${Uri.encodeComponent(coinId)}';
 
-  //
+  static String coinSellPath(String coinId) =>
+      '/coin/${Uri.encodeComponent(coinId)}/sell';
   static String productReviewsPath(String productId) =>
       '$productReviews/$productId';
   //ProductReviewsScreen get all review

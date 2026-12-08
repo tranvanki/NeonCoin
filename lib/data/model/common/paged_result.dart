@@ -72,7 +72,7 @@ class PagedResult<T> {
         total: next.total,
         nextCursor: next.nextCursor,
       );
-
+//Mapping
   PagedResult<R> map<R>(R Function(T item) transform) => PagedResult<R>(
         items: items.map(transform).toList(),
         page: page,

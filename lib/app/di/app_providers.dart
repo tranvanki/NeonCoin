@@ -10,7 +10,7 @@ import '../../providers/app_state_provider.dart';
 import '../../providers/global_provider.dart';
 import '../../providers/market_provider.dart';
 import '../../providers/search_provider.dart';
-import '../../providers/token_list_provider.dart';
+import '../../providers/coin_list_provider.dart';
 import '../../providers/watchlist_provider.dart';
 import '../../services/app_update_service.dart';
 import '../../services/deep_link_service.dart';
@@ -57,8 +57,8 @@ List<SingleChildWidget> buildAppProviders() => [
         create: (_) => sl<SearchProvider>(),
       ),
 
-      ChangeNotifierProvider<TokenListProvider>(
-        create: (_) => sl<TokenListProvider>(),
+      ChangeNotifierProvider<CoinListProvider>(
+        create: (_) => sl<CoinListProvider>(),
       ),
       ChangeNotifierProvider<WatchListProvider>(
         create: (_) => sl<WatchListProvider>(),

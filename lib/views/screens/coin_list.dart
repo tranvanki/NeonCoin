@@ -9,7 +9,7 @@ import '../../core/utils/extensions/context_x.dart';
 import '../../core/utils/formatters.dart';
 import '../../data/model/crypto/token_model.dart';
 import '../../providers/base_view_model.dart';
-import '../../providers/token_list_provider.dart';
+import '../../providers/coin_list_provider.dart';
 import '../../providers/watchlist_provider.dart';
 import '../widgets/common/app_widget.dart';
 import '../widgets/state/state_views.dart';
@@ -17,7 +17,7 @@ import '../widgets/state/state_views.dart';
 /// Màn danh sách token CoinGecko.
 ///
 /// Tải toàn bộ `/coins/list` một lần, tìm kiếm lọc cục bộ, kéo xuống để làm
-/// mới. Widget chỉ đọc trạng thái từ [TokenListProvider] — không tự gọi API.
+/// mới. Widget chỉ đọc trạng thái từ [CoinListProvider] — không tự gọi API.
 class TokenList extends StatefulWidget {
   const TokenList({super.key, this.onTokenTap});
 
@@ -38,7 +38,7 @@ class _TokenListState extends State<TokenList> {
     // Provider chưa sẵn sàng trong initState, đợi frame đầu.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<TokenListProvider>().init();
+      context.read<CoinListProvider>().init();
     });
   }
 
@@ -49,13 +49,14 @@ class _TokenListState extends State<TokenList> {
     super.dispose();
   }
 
-  void _clearSearch(TokenListProvider provider) {
+  void _clearSearch(CoinListProvider provider) {
     _debounce.cancel();
     _search.clear();
     provider.setQuery('');
   }
 
-  Future<void> _refresh(TokenListProvider provider) async {
+  /// Tải lại danh sách token và báo lỗi nếu yêu cầu thất bại.
+  Future<void> _refresh(CoinListProvider provider) async {
     await provider.refresh();
     if (!mounted) return;
     final failure = provider.failure;
@@ -65,6 +66,7 @@ class _TokenListState extends State<TokenList> {
     }
   }
 
+  /// Thêm hoặc bỏ coin khỏi watchlist rồi báo kết quả bằng SnackBar.
   Future<void> _toggleWatchlist(
     WatchListProvider watchlist,
     String coinId,
@@ -88,7 +90,7 @@ class _TokenListState extends State<TokenList> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<TokenListProvider>();
+    final provider = context.watch<CoinListProvider>();
     final watchlist = context.watch<WatchListProvider>();
     return SafeArea(
       bottom: false,
@@ -101,7 +103,8 @@ class _TokenListState extends State<TokenList> {
     );
   }
 
-  Widget _buildHeader(BuildContext context, TokenListProvider provider) {
+  /// Tiêu đề, tổng số token, nút làm mới và ô tìm theo tên/mã/ID.
+  Widget _buildHeader(BuildContext context, CoinListProvider provider) {
     final chipColor = context.isDarkMode
         ? AppColors.primary.withValues(alpha: 0.18)
         : AppColors.primaryLight;
@@ -179,9 +182,10 @@ class _TokenListState extends State<TokenList> {
     );
   }
 
+  /// Hiển thị trạng thái tải/lỗi/rỗng hoặc danh sách token có thể làm mới.
   Widget _buildBody(
     BuildContext context,
-    TokenListProvider provider,
+    CoinListProvider provider,
     WatchListProvider watchlist,
   ) {
     switch (provider.state) {
@@ -241,6 +245,7 @@ class _TokenListState extends State<TokenList> {
   }
 }
 
+/// Một token với tên, mã, nền tảng (nếu có), nút theo dõi và callback chi tiết.
 class _TokenTile extends StatelessWidget {
   const _TokenTile({
     required this.token,
@@ -317,6 +322,7 @@ class _TokenTile extends StatelessWidget {
   }
 }
 
+/// Avatar chữ viết tắt, lấy màu ổn định theo ID token.
 class _TokenAvatar extends StatelessWidget {
   const _TokenAvatar({required this.symbol, required this.seed});
 

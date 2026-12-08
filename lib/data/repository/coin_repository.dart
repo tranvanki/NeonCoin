@@ -4,6 +4,41 @@ import '../../core/result/result.dart';
 import '../model/crypto/coin_market.dart';
 import '../model/crypto/token_model.dart';
 
+/// Model gọn cho màn chọn Watchlist & Search (có đủ CoinGecko ID, logo và hạng vốn hóa).
+class SelectableCoin {
+  const SelectableCoin({
+    required this.id,
+    required this.symbol,
+    required this.name,
+    this.imageUrl,
+    this.marketCapRank,
+  });
+
+  final String id; // CoinGecko ID (VD: 'bitcoin') để lưu vào Watchlist
+  final String symbol; // Mã giao dịch in hoa (VD: 'BTC') khớp với Binance
+  final String name; // Tên đầy đủ (VD: 'Bitcoin')
+  final String? imageUrl; // Ảnh logo từ CoinGecko
+  final int?
+      marketCapRank; // Thứ hạng vốn hóa (#1, #2...) để xếp coin chuẩn lên đầu
+
+  factory SelectableCoin.fromMarket(CoinMarketModel m) => SelectableCoin(
+        id: m.id,
+        symbol: m.symbol.toUpperCase(),
+        name: m.name,
+        imageUrl: m.image,
+        marketCapRank: m.marketCapRank,
+      );
+
+  factory SelectableCoin.fromSearchJson(Map<String, dynamic> json) =>
+      SelectableCoin(
+        id: json['id']?.toString() ?? '',
+        symbol: (json['symbol']?.toString() ?? '').toUpperCase(),
+        name: json['name']?.toString() ?? '',
+        imageUrl: json['large']?.toString() ?? json['thumb']?.toString(),
+        marketCapRank: (json['market_cap_rank'] as num?)?.toInt(),
+      );
+}
+
 /// Nguồn dữ liệu token từ CoinGecko.
 class CoinRepository {
   CoinRepository({required ApiClient apiClient}) : _api = apiClient;

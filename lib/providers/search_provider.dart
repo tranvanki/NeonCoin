@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:hhmmobile/data/repository/coin_repository.dart';
-import 'package:hhmmobile/views/screens/token_list.dart';
+import 'package:hhmmobile/views/screens/coin_list.dart';
 
 import '../core/config/app_constants.dart';
 import '../core/network/api_client.dart';

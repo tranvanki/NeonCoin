@@ -24,7 +24,10 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final isDark = theme.brightness == Brightness.dark;
+    final accentColor = isDark ? AppColors.neonAqua : AppColors.primary;
 
     return Scaffold(
       body: SafeArea(
@@ -36,19 +39,25 @@ class OnboardingScreen extends StatelessWidget {
               Container(
                 width: 96,
                 height: 96,
-                decoration: const BoxDecoration(
-                  color: AppColors.primaryLight,
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.primaryLightDark
+                      : AppColors.primaryLight,
                   shape: BoxShape.circle,
+                  border: Border.all(
+                    color: accentColor.withValues(alpha: 0.45),
+                    width: 1.5,
+                  ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.currency_bitcoin,
                   size: 56,
-                  color: AppColors.primary,
+                  color: accentColor,
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),
               Text(
-                'CoinGecko',
+                'NeonCoin',
                 style: textTheme.headlineMedium,
                 textAlign: TextAlign.center,
               ),
@@ -58,7 +67,9 @@ class OnboardingScreen extends StatelessWidget {
                 'token theo thời gian thực.',
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(
-                  color: AppColors.textSecondary,
+                  color: isDark
+                      ? AppColors.textSecondaryDark
+                      : AppColors.textSecondary,
                 ),
               ),
               const SizedBox(height: AppSpacing.xxl),
@@ -93,6 +104,7 @@ class OnboardingScreen extends StatelessWidget {
   }
 }
 
+/// Một dòng giới thiệu tính năng gồm biểu tượng và mô tả ngắn.
 class _FeatureRow extends StatelessWidget {
   const _FeatureRow({required this.icon, required this.text});
 
@@ -101,9 +113,10 @@ class _FeatureRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
-        Icon(icon, color: AppColors.primary),
+        Icon(icon, color: isDark ? AppColors.neonAqua : AppColors.primary),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.bodyLarge),

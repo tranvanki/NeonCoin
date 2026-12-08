@@ -98,10 +98,9 @@ class AppStateProvider extends ChangeNotifier {
     final raw = _storage.getString(AppConstants.kThemeMode);
     return ThemeMode.values.firstWhere(
       (m) => m.name == raw,
-      // Mặc định SÁNG chứ không theo hệ thống: nhận diện HHM là nền trắng,
-      // ảnh sản phẩm từ CDN cũng nền trắng nên chế độ tối trông vỡ. Người dùng
-      // vẫn tự đổi được ở màn hình Cài đặt.
-      orElse: () => ThemeMode.light,
+      // Mặc định TỐI (Dark Neon) để đồng bộ nhận diện Cold Neon Blue/Aqua của
+      // NeonCoin; người dùng vẫn đổi sang Sáng (Frosted White) ở Cài đặt.
+      orElse: () => ThemeMode.dark,
     );
   }
 

@@ -1,11 +1,11 @@
 {
-    "name": "bitcoindataapp",
-    "short_name": "bitcoindataapp",
+    "name": "NeonCoin",
+    "short_name": "NeonCoin",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#050C1A",
+    "theme_color": "#0066FF",
+    "description": "NeonCoin — Real-time Bitcoin and crypto market analytics.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

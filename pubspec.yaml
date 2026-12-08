@@ -1,5 +1,5 @@
 name: hhmmobile
-description: Ứng dụng mobile Hoàng Hà Mobile (HHM26) - Flutter client cho nền tảng TMĐT HHM.
+description: NeonCoin — Ứng dụng theo dõi thị trường Bitcoin & tiền mã hoá thời gian thực.
 publish_to: 'none'
 
 # <version>+<build>. CI truyền --build-name/--build-number khi phát hành.
@@ -22,7 +22,9 @@ dependencies:
 
   # --- Network -----------------------------------------------------------
   dio: ^5.7.0
+  
   pretty_dio_logger: ^1.4.0
+  crypto: ^3.0.6   
   connectivity_plus: ^6.1.0
 
   # --- Storage -----------------------------------------------------------
@@ -73,11 +75,16 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
+  web:
+    generate: true
+    image_path: "asset/icons/app_icon.png"
+    background_color: "#050C1A"
+    theme_color: "#0066FF"
   image_path: "asset/icons/app_icon.png"
   min_sdk_android: 21
   # Adaptive icon (Android 8+): hệ thống tự bo theo hình dạng của máy, chỉ phần
   # giữa ~61% là vùng an toàn — vì vậy foreground để logo nhỏ hơn bản thường.
-  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_background: "#050C1A"
   adaptive_icon_foreground: "asset/icons/app_icon_foreground.png"
   # App Store từ chối icon có kênh alpha.
   remove_alpha_ios: true

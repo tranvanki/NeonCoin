@@ -19,7 +19,9 @@ class PriceChange extends StatelessWidget {
     final baseStyle = style ?? context.textStyles.bodyMedium;
     if (change == null) return Text('—', style: baseStyle);
 
-    final color = change >= 0 ? AppColors.success : AppColors.error;
+    final isDark = context.isDarkMode;
+    final color =
+        change >= 0 ? AppColors.trendUp(isDark) : AppColors.trendDown(isDark);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

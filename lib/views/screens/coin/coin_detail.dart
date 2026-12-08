@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hhmmobile/app/di/service_locator.dart';
 import 'package:hhmmobile/app/router/app_routes.dart';
+import 'package:hhmmobile/app/theme/app_colors.dart';
 import 'package:hhmmobile/app/theme/app_dimens.dart';
 import 'package:hhmmobile/core/utils/extensions/context_x.dart';
 import 'package:hhmmobile/core/utils/formatters.dart';
@@ -60,18 +61,57 @@ class _CoinDetailState extends State<CoinDetailScreen> {
     final coin = _coin;
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(
-          title: Text(coin != null
-              ? '${coin.symbol.toUpperCase()}/USD'
-              : widget.coinId)),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : coin == null
-              ? Center(
-                  child: Text(_error ?? 'Không có dữ liệu'),
-                )
-              : _CoinDetailBody(coin: coin),
-    );
+        appBar: AppBar(
+            title: Text(coin != null
+                ? '${coin.symbol.toUpperCase()}/USD'
+                : widget.coinId)),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : coin == null
+                ? Center(
+                    child: Text(_error ?? 'Không có dữ liệu'),
+                  )
+                : _CoinDetailBody(coin: coin),
+        // Container(
+        //   padding: const EdgeInsets.all(12),
+        // )
+        bottomNavigationBar: coin == null
+            ? null
+            : SafeArea(
+                child: Padding(
+                padding: const EdgeInsetsGeometry.all(15),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.error,
+                          foregroundColor: AppColors.textOnPrimary,
+                          side: BorderSide.none,
+                        ),
+                        // Đẩy sang màn hình Bán coin kèm dữ liệu coin hiện tại.
+                        onPressed: () => context.push(
+                          AppRoutes.coinSellPath(coin!.id),
+                          extra: coin,
+                        ),
+                        child: const Text('Sell'),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.success,
+                          foregroundColor: AppColors.textOnPrimary,
+                          side: BorderSide.none,
+                        ),
+                        onPressed: () => context.push(AppRoutes.account),
+                        child: const Text('Buy'),
+                      ),
+                    )
+                  ],
+                ),
+              )));
   }
 }
 
@@ -114,7 +154,11 @@ class _CoinDetailBody extends StatelessWidget {
                 style: textTheme.titleSmall,
               ),
             ],
-          )
+          ),
+          const Divider(
+            height: 10,
+          ),
+          //add  bottomnavigation, make it bottom
         ],
       ),
     );

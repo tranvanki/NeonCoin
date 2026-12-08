@@ -9,6 +9,9 @@ class AppConfig {
     required this.flavor,
     required this.apiBaseUrl,
     required this.webBaseUrl,
+    required this.binanceBaseUrl, // URL gốc của Binance (mặc định dùng Testnet)
+    required this.binanceApiKey, // API Key đọc từ --dart-define
+    required this.binanceApiSecret,
     required this.cdnBaseUrl,
     required this.apiTimeout,
     required this.enableLogging,
@@ -36,6 +39,13 @@ class AppConfig {
       apiTimeout: const Duration(
         seconds: int.fromEnvironment('API_TIMEOUT_SECONDS', defaultValue: 30),
       ),
+      // Mặc định trỏ về Binance Spot Testnet để test an toàn
+      binanceBaseUrl: const String.fromEnvironment(
+        'BINANCE_BASE_URL',
+        defaultValue: 'https://testnet.binance.vision',
+      ),
+      binanceApiKey: const String.fromEnvironment('BINANCE_API_KEY'),
+      binanceApiSecret: const String.fromEnvironment('BINANCE_API_SECRET'),
 
       // Khi cần tắt fixture: --dart-define=USE_MOCK_API=false
       // useMockApi: const bool.fromEnvironment(
@@ -54,7 +64,7 @@ class AppConfig {
       ),
     );
   }
-
+//daily chatgpt report for codebase rabbitmq system
   final AppFlavor flavor;
 
   /// Base URL CoinGecko API. Luôn kết thúc KHÔNG có `/`.
@@ -71,12 +81,19 @@ class AppConfig {
 
   final bool enableLogging;
 
+  /// Base URL Binance Spot API (Testnet hoặc Production).
+  final String binanceBaseUrl;
+  final String binanceApiKey;
+  final String binanceApiSecret;
   final String sentryDsn;
   final String defaultLocale;
 
   bool get isProd => flavor.isProd;
   bool get hasCrashConfig => sentryDsn.isNotEmpty;
 
+  /// Kiểm tra app đã được truyền đủ API Key/Secret Binance
+  bool get hasBinanceKeys =>
+      binanceApiKey.isNotEmpty && binanceApiSecret.isNotEmpty;
   @override
   String toString() => 'AppConfig(flavor: ${flavor.key}, api: $apiBaseUrl)';
 }

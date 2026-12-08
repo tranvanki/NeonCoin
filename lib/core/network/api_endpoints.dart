@@ -31,4 +31,19 @@ class ApiEndpoints {
 
   static String coinDetail(String coinId) => '/coins/$coinId';
   static String marketChart(String coinId) => '/coins/$coinId/market_chart';
+  // --- Giao dịch Binance Spot v3 -------------------------------------------
+  /// Lấy giờ server Binance để tránh lỗi lệch thời gian (-1021).
+  static const String binanceTime = '/api/v3/time';
+
+  /// Lấy thông tin ví & số dư khả dụng của từng coin (cần ký HMAC).
+  static const String binanceAccount = '/api/v3/account';
+
+  /// Đặt lệnh Mua/Bán thật (cần ký HMAC).
+  static const String binanceOrder = '/api/v3/order';
+
+  /// Đặt lệnh thử — Binance kiểm tra hợp lệ nhưng không khớp lệnh thật.
+  static const String binanceOrderTest = '/api/v3/order/test';
+
+  /// Danh sách toàn bộ cặp giao dịch Spot công khai trên Binance (không cần API key).
+  static const String binanceExchangeInfo = '/api/v3/exchangeInfo';
 }

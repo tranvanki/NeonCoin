@@ -3,12 +3,12 @@ import '../data/model/crypto/token_model.dart';
 import '../data/repository/coin_repository.dart';
 import 'base_view_model.dart';
 
-/// ViewModel của màn Token List.
+/// ViewModel của màn danh sách coin.
 ///
 /// Chỉ nạp một lần rồi lọc cục bộ: `/coins/list` trả vài chục nghìn phần tử,
 /// gọi lại API cho từng ký tự tìm kiếm sẽ đốt rate limit của CoinGecko.
-class TokenListProvider extends BaseViewModel {
-  TokenListProvider({required CoinRepository repository})
+class CoinListProvider extends BaseViewModel {
+  CoinListProvider({required CoinRepository repository})
       : _repository = repository;
 
   final CoinRepository _repository;

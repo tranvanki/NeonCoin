@@ -8,11 +8,11 @@ import 'package:hhmmobile/providers/base_view_model.dart';
 import 'package:hhmmobile/providers/watchlist_provider.dart';
 import 'package:hhmmobile/views/widgets/state/state_views.dart';
 import 'package:provider/provider.dart';
-import 'package:hhmmobile/providers/token_list_provider.dart';
+import 'package:hhmmobile/providers/coin_list_provider.dart';
 
 /// Danh sách coin để chọn cho watchlist.
 ///
-/// [TokenListProvider] tải và lọc coin; các tick chọn là state cục bộ.
+/// [CoinListProvider] tải và lọc coin; các tick chọn là state cục bộ.
 /// [WatchListProvider.addCoin] lưu toàn bộ selection khi bấm Thêm.
 class WatchlistSelect extends StatefulWidget {
   const WatchlistSelect({super.key});
@@ -30,7 +30,7 @@ class _WatchlistSelectState extends State<WatchlistSelect> {
     // Provider chưa sẵn sàng trong initState, đợi frame đầu.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      context.read<TokenListProvider>().init();
+      context.read<CoinListProvider>().init();
     });
   }
 
@@ -57,7 +57,7 @@ class _WatchlistSelectState extends State<WatchlistSelect> {
 
   @override
   Widget build(BuildContext context) {
-    final provider = context.watch<TokenListProvider>();
+    final provider = context.watch<CoinListProvider>();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Chọn coin theo dõi')),
@@ -95,7 +95,7 @@ class _WatchlistSelectState extends State<WatchlistSelect> {
     );
   }
 
-  Widget _body(TokenListProvider provider) {
+  Widget _body(CoinListProvider provider) {
     return switch (provider.state) {
       ViewState.idle ||
       ViewState.loading =>
@@ -113,7 +113,8 @@ class _WatchlistSelectState extends State<WatchlistSelect> {
     };
   }
 
-  Widget _coinList(TokenListProvider provider) {
+  /// Danh sách token đã lọc để chọn nhiều coin cho watchlist.
+  Widget _coinList(CoinListProvider provider) {
     final coins = provider.tokens;
     if (coins.isEmpty) {
       return const EmptyView(
@@ -137,6 +138,7 @@ class _WatchlistSelectState extends State<WatchlistSelect> {
   }
 }
 
+/// Một dòng chọn coin, hiển thị mã, tên và dấu trạng thái chọn.
 class CoinSelectTile extends StatelessWidget {
   const CoinSelectTile({
     super.key,

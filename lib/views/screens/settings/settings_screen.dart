@@ -12,6 +12,7 @@ import '../../../core/utils/extensions/context_x.dart';
 import '../../../core/utils/formatters.dart';
 import '../../widgets/state/state_views.dart';
 
+/// Màn cài đặt giao diện, ngôn ngữ, điều khoản và bộ nhớ đệm ảnh.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -92,8 +93,15 @@ class SettingsScreen extends StatelessWidget {
                                     .pop(false), // Trả về false khi bấm Hủy
                               ),
                               TextButton(
-                                child: const Text('Xoá',
-                                    style: TextStyle(color: Colors.red)),
+                                child: Text(
+                                  'Xoá',
+                                  style: TextStyle(
+                                    color: AppColors.trendDown(
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark,
+                                    ),
+                                  ),
+                                ),
                                 onPressed: () => Navigator.of(context)
                                     .pop(true), // Trả về true khi bấm Xóa
                               ),

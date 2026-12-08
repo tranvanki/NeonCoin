@@ -6,6 +6,7 @@ import '../../../app/theme/app_dimens.dart';
 import '../../../core/error/failure.dart';
 import '../../../core/utils/extensions/context_x.dart';
 
+/// Vòng tải căn giữa, có thể kèm dòng mô tả.
 class isLoading extends StatelessWidget {
   const isLoading({super.key, this.message});
   final String? message;
@@ -173,6 +174,7 @@ class ErrorView extends StatelessWidget {
   }
 }
 
+/// Khối shimmer làm chỗ giữ chỗ cho nội dung đang tải.
 class ShimmerBox extends StatelessWidget {
   const ShimmerBox({
     super.key,

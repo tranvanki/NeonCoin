@@ -14,21 +14,34 @@ class AppTheme {
 
   static ThemeData _base(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: brightness,
-      primary: AppColors.primary,
-      secondary: AppColors.secondary,
-      error: AppColors.error,
-      surface: isDark ? AppColors.surfaceDark : AppColors.surface,
-    );
-
+    final activeAccent = isDark ? AppColors.neonAqua : AppColors.primary;
+    final surfaceColor = isDark ? AppColors.surfaceDark : AppColors.surface;
+    final surfaceVariantColor =
+        isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariant;
     final textColor =
         isDark ? AppColors.textPrimaryDark : AppColors.textPrimary;
     final subTextColor =
         isDark ? AppColors.textSecondaryDark : AppColors.textSecondary;
     final dividerColor = isDark ? AppColors.dividerDark : AppColors.divider;
+    final errorColor = AppColors.trendDown(isDark);
+
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: AppColors.primary,
+      brightness: brightness,
+      primary: activeAccent,
+      onPrimary: isDark ? AppColors.backgroundDark : AppColors.textOnPrimary,
+      primaryContainer:
+          isDark ? AppColors.primaryLightDark : AppColors.primaryLight,
+      onPrimaryContainer: textColor,
+      secondary: isDark ? AppColors.accent : AppColors.secondary,
+      onSecondary: isDark ? AppColors.backgroundDark : AppColors.textOnPrimary,
+      error: errorColor,
+      surface: surfaceColor,
+      onSurface: textColor,
+      onSurfaceVariant: subTextColor,
+      surfaceContainerHighest: surfaceVariantColor,
+      outline: dividerColor,
+    );
 
     return ThemeData(
       useMaterial3: true,
@@ -41,20 +54,20 @@ class AppTheme {
       // không phải gánh thêm dung lượng font. Đổi ở đây nếu brand có font riêng.
       fontFamily: null,
 
-      // Header đỏ thương hiệu ở cả hai chế độ — đây là mảng nhận diện mạnh
-      // nhất của app bán lẻ, giữ nguyên để không lẫn với app khác.
-      appBarTheme: const AppBarTheme(
+      // Header Cold Neon đồng bộ theo chế độ tối (Cobalt Navy) / sáng (Ice White).
+      appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        backgroundColor: Color.fromARGB(255, 5, 140, 110),
-        foregroundColor: AppColors.textOnPrimary,
-        iconTheme: IconThemeData(color: AppColors.textOnPrimary),
-        actionsIconTheme: IconThemeData(color: AppColors.textOnPrimary),
-        // Chữ trên thanh trạng thái phải sáng vì nền header đỏ đậm.
-        systemOverlayStyle: SystemUiOverlayStyle.light,
+        backgroundColor: surfaceColor,
+        foregroundColor: textColor,
+        iconTheme: IconThemeData(color: textColor),
+        actionsIconTheme: IconThemeData(color: activeAccent),
+        shape: Border(bottom: BorderSide(color: dividerColor)),
+        systemOverlayStyle:
+            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         titleTextStyle: TextStyle(
-          color: AppColors.textOnPrimary,
+          color: textColor,
           fontSize: 18,
           fontWeight: FontWeight.w600,
         ),
@@ -62,15 +75,34 @@ class AppTheme {
 
       textTheme: _textTheme(textColor, subTextColor),
 
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
+          backgroundColor: AppColors.primary,
+          foregroundColor: AppColors.textOnPrimary,
+          disabledBackgroundColor: surfaceVariantColor,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            side: isDark
+                ? BorderSide(color: AppColors.neonAqua.withValues(alpha: 0.45))
+                : BorderSide.none,
+          ),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        ),
+      ),
+
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
           backgroundColor: AppColors.primary,
           foregroundColor: AppColors.textOnPrimary,
-          disabledBackgroundColor: AppColors.textDisabled,
+          disabledBackgroundColor: surfaceVariantColor,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.sm),
+            side: isDark
+                ? BorderSide(color: AppColors.neonAqua.withValues(alpha: 0.45))
+                : BorderSide.none,
           ),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
@@ -79,8 +111,8 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
-          foregroundColor: AppColors.primary,
-          side: const BorderSide(color: AppColors.primary),
+          foregroundColor: activeAccent,
+          side: BorderSide(color: activeAccent),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.sm),
           ),
@@ -89,7 +121,7 @@ class AppTheme {
       ),
 
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: AppColors.primary),
+        style: TextButton.styleFrom(foregroundColor: activeAccent),
       ),
 
       inputDecorationTheme: InputDecorationTheme(
@@ -109,11 +141,11 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: BorderSide(color: activeAccent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          borderSide: const BorderSide(color: AppColors.error),
+          borderSide: BorderSide(color: errorColor),
         ),
         hintStyle: TextStyle(color: subTextColor, fontSize: 14),
       ),
@@ -121,35 +153,46 @@ class AppTheme {
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        color: isDark ? AppColors.surfaceDark : AppColors.surface,
+        color: surfaceColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(color: dividerColor),
         ),
       ),
 
       chipTheme: ChipThemeData(
-        backgroundColor:
-            isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariant,
-        selectedColor: AppColors.primaryLight,
+        backgroundColor: surfaceVariantColor,
+        selectedColor:
+            isDark ? AppColors.primaryLightDark : AppColors.primaryLight,
+        secondarySelectedColor:
+            isDark ? AppColors.primaryLightDark : AppColors.primaryLight,
+        checkmarkColor: activeAccent,
+        iconTheme: IconThemeData(color: activeAccent, size: 18),
         labelStyle: TextStyle(color: textColor, fontSize: 13),
+        secondaryLabelStyle: TextStyle(
+          color: activeAccent,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
+          side: BorderSide(color: dividerColor),
         ),
-        side: BorderSide.none,
       ),
 
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         type: BottomNavigationBarType.fixed,
-        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surface,
-        selectedItemColor: AppColors.primary,
+        backgroundColor: surfaceColor,
+        selectedItemColor: activeAccent,
         unselectedItemColor: subTextColor,
-        selectedLabelStyle: const TextStyle(fontSize: 11),
+        selectedLabelStyle:
+            const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
         unselectedLabelStyle: const TextStyle(fontSize: 11),
         elevation: 8,
       ),
 
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surface,
+        backgroundColor: surfaceColor,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.lg),
@@ -159,30 +202,32 @@ class AppTheme {
       ),
 
       dialogTheme: DialogThemeData(
-        backgroundColor: isDark ? AppColors.surfaceDark : AppColors.surface,
+        backgroundColor: surfaceColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
+          side: BorderSide(color: dividerColor),
         ),
       ),
 
       snackBarTheme: SnackBarThemeData(
+        backgroundColor:
+            isDark ? AppColors.surfaceVariantDark : AppColors.textPrimary,
+        contentTextStyle: const TextStyle(color: AppColors.textOnPrimary),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
         ),
       ),
 
-      // Mọi TabBar trong app đều nằm trong AppBar đỏ, nên nhãn phải màu trắng.
-      tabBarTheme: const TabBarThemeData(
-        labelColor: AppColors.textOnPrimary,
-        unselectedLabelColor: Colors.white70,
-        indicatorColor: AppColors.textOnPrimary,
+      tabBarTheme: TabBarThemeData(
+        labelColor: activeAccent,
+        unselectedLabelColor: subTextColor,
+        indicatorColor: activeAccent,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: Colors.transparent,
       ),
 
-      progressIndicatorTheme:
-          const ProgressIndicatorThemeData(color: AppColors.primary),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: activeAccent),
 
       dividerTheme: DividerThemeData(
         color: dividerColor,

@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:hhmmobile/app/router/app_routes.dart';
 import 'package:hhmmobile/core/error/failure.dart';
 import 'package:hhmmobile/core/result/result.dart';
+import 'package:hhmmobile/data/model/crypto/coin_market.dart';
 import 'package:hhmmobile/data/model/system/global_stats.dart';
 import 'package:hhmmobile/providers/market_provider.dart';
+import 'package:hhmmobile/views/screens/coin/coin_detail.dart';
 import 'package:hhmmobile/views/screens/market/market_screen.dart';
 import 'package:provider/provider.dart';
 
@@ -129,6 +133,54 @@ void main() {
 
       expect(find.text('Mất kết nối'), findsOneWidget);
       expect(find.text('Thử lại'), findsOneWidget);
+    });
+
+    testWidgets('should navigate to CoinDetailScreen when tapping a coin row',
+        (tester) async {
+      final router = GoRouter(
+        initialLocation: AppRoutes.market,
+        routes: [
+          GoRoute(
+            path: AppRoutes.coinDetail,
+            builder: (context, state) {
+              final coinId = state.pathParameters['id'] ?? '';
+              final extraCoin = state.extra is CoinMarketModel
+                  ? state.extra as CoinMarketModel
+                  : null;
+              return CoinDetailScreen(coinId: coinId, initialCoin: extraCoin);
+            },
+          ),
+          StatefulShellRoute.indexedStack(
+            builder: (context, state, shell) => Scaffold(body: shell),
+            branches: [
+              StatefulShellBranch(
+                routes: [
+                  GoRoute(
+                    path: AppRoutes.market,
+                    builder: (context, state) => const MarketScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<MarketProvider>.value(
+          value: provider,
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('BTC'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CoinDetailScreen), findsOneWidget);
+      expect(find.text('BTC/USD'), findsOneWidget);
+      expect(find.text(r'$65,420.50'), findsOneWidget);
     });
   });
 }

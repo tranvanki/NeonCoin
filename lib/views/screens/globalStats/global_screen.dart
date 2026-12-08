@@ -97,6 +97,7 @@ class _GlobalScreenState extends State<GlobalScreen> {
   }
 }
 
+/// Ghép các phần tổng quan, nhóm ngành và coin biến động; ẩn phần thiếu dữ liệu.
 class _Content extends StatelessWidget {
   const _Content({required this.overview});
 
@@ -159,6 +160,7 @@ class _BorderedCard extends StatelessWidget {
   }
 }
 
+/// Bảng số liệu toàn thị trường và tỷ trọng BTC/ETH.
 class _OverviewCard extends StatelessWidget {
   const _OverviewCard({required this.global});
 
@@ -222,6 +224,7 @@ class _OverviewCard extends StatelessWidget {
   }
 }
 
+/// Nhãn và giá trị của một chỉ số; có thể kèm phần trăm thay đổi.
 class _Metric extends StatelessWidget {
   const _Metric({required this.label, required this.value, this.change});
 
@@ -247,6 +250,7 @@ class _Metric extends StatelessWidget {
   }
 }
 
+/// Thanh thể hiện tỷ trọng của BTC hoặc ETH trong thị trường.
 class _DominanceBar extends StatelessWidget {
   const _DominanceBar({required this.label, required this.percent});
 
@@ -288,6 +292,7 @@ class _DominanceBar extends StatelessWidget {
   }
 }
 
+/// Nhóm ngành với tên, các coin tiêu biểu, vốn hóa và biến động 24 giờ.
 class _CategoryTile extends StatelessWidget {
   const _CategoryTile({required this.category});
 
@@ -341,6 +346,7 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
+/// Thẻ coin biến động mạnh, gồm giá, thay đổi 24 giờ và biểu đồ 7 ngày.
 class _MoverCard extends StatelessWidget {
   const _MoverCard({required this.coin});
 
@@ -397,6 +403,7 @@ class _MoverCard extends StatelessWidget {
   }
 }
 
+/// Nhãn nhỏ dùng để hiển thị thứ hạng vốn hóa của coin.
 class _Tag extends StatelessWidget {
   const _Tag({required this.text});
 

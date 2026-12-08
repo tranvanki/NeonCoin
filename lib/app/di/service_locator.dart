@@ -18,8 +18,11 @@ import '../../providers/app_state_provider.dart';
 import '../../providers/global_provider.dart';
 import '../../providers/market_provider.dart';
 import '../../providers/search_provider.dart';
-import '../../providers/token_list_provider.dart';
+import '../../providers/coin_list_provider.dart';
 import '../../providers/watchlist_provider.dart';
+import '../../core/network/binance_api_client.dart';
+import '../../data/repository/binance_trade_repository.dart';
+import '../../providers/sell_coin_provider.dart';
 import '../../services/analytics_service.dart';
 import '../../services/app_update_service.dart';
 import '../../services/crash_service.dart';
@@ -74,7 +77,8 @@ Future<void> setupDependencies(AppConfig config) async {
     RetryInterceptor(dio: client.raw),
   ]);
   sl.registerSingleton<ApiClient>(client);
-
+  // Client riêng cho Binance Spot API (ký HMAC-SHA256)
+  sl.registerSingleton<BinanceApiClient>(BinanceApiClient(config: config));
   // ------------------------------ Repository -----------------------------
   sl.registerLazySingleton<SystemRepository>(
     () => SystemRepository(storage: sl()),
@@ -84,6 +88,9 @@ Future<void> setupDependencies(AppConfig config) async {
   );
   sl.registerLazySingleton<MarketRepository>(
     () => MarketRepository(apiClient: sl()),
+  );
+  sl.registerLazySingleton<BinanceTradeRepository>(
+    () => BinanceTradeRepository(client: sl()),
   );
   // ------------------------------- Service -------------------------------
   sl.registerLazySingleton<ShareService>(() => ShareService(config));
@@ -107,8 +114,8 @@ Future<void> setupDependencies(AppConfig config) async {
   sl.registerFactory<SearchProvider>(
     () => SearchProvider(coinRepo: sl(), storage: sl(), analytics: sl()),
   );
-  sl.registerFactory<TokenListProvider>(
-    () => TokenListProvider(repository: sl()),
+  sl.registerFactory<CoinListProvider>(
+    () => CoinListProvider(repository: sl()),
   );
   sl.registerFactory<WatchListProvider>(
     () => WatchListProvider(repository: sl(), storage: sl()),
@@ -116,6 +123,9 @@ Future<void> setupDependencies(AppConfig config) async {
 
   sl.registerFactory<MarketProvider>(() => MarketProvider(repository: sl()));
   sl.registerFactory<GlobalProvider>(() => GlobalProvider(repository: sl()));
+  sl.registerFactory<SellCoinProvider>(
+    () => SellCoinProvider(repository: sl()),
+  );
 }
 
 // ----------------------------- Repository ------------------------------

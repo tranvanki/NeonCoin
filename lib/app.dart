@@ -52,7 +52,7 @@ class _HhmMaterialAppState extends State<_HhmMaterialApp> {
     final appState = context.watch<AppStateProvider>();
 
     return MaterialApp.router(
-      title: 'COinGecko Mobile',
+      title: 'NeonCoin',
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
       theme: AppTheme.light(),

@@ -12,36 +12,67 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: AppColors.primary,
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.storefront_rounded,
-              size: 72,
-              color: AppColors.textOnPrimary,
-            ),
-            SizedBox(height: AppSpacing.lg),
-            Text(
-              'Hoàng Hà Mobile',
-              style: TextStyle(
-                color: AppColors.textOnPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
+    return Scaffold(
+      backgroundColor: AppColors.backgroundDark,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF0A1C3A),
+              AppColors.backgroundDark,
+            ],
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLightDark,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: AppColors.neonAqua.withValues(alpha: 0.55),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.neonAqua.withValues(alpha: 0.25),
+                      blurRadius: 24,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.currency_bitcoin_rounded,
+                  size: 48,
+                  color: AppColors.neonAqua,
+                ),
               ),
-            ),
-            SizedBox(height: AppSpacing.xxl),
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: AppColors.textOnPrimary,
+              const SizedBox(height: AppSpacing.lg),
+              const Text(
+                'NeonCoin',
+                style: TextStyle(
+                  color: AppColors.textPrimaryDark,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: AppSpacing.xxl),
+              const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.neonAqua,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
