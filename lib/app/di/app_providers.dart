@@ -3,32 +3,21 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import '../../core/config/app_config.dart';
-
 import '../../providers/app_state_provider.dart';
-
-// import '../../providers/notification_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/coin_list_provider.dart';
 import '../../providers/global_provider.dart';
+import '../../providers/home_provider.dart';
 import '../../providers/market_provider.dart';
 import '../../providers/search_provider.dart';
-import '../../providers/coin_list_provider.dart';
+import '../../providers/wallet_provider.dart';
 import '../../providers/watchlist_provider.dart';
 import '../../services/app_update_service.dart';
 import '../../services/deep_link_service.dart';
 import '../../services/shared_service.dart';
 import 'service_locator.dart';
 
-/// Danh sách provider cấp cho cây widget.
-///
-/// Phân tầng:
-/// - **App-scoped** (`.value` từ get_it): phiên đăng nhập, giỏ hàng, cấu hình,
-///   thông báo — phải sống xuyên màn hình.
-/// - **Screen-scoped** (`create:` từ factory): ViewModel của từng màn hình.
-///   Hiện đặt ở cấp app cho gọn khi dựng khung. Khi một màn hình cần state
-///   độc lập (ví dụ mở hai trang chi tiết sản phẩm chồng nhau), bọc riêng
-///   màn hình đó bằng `ChangeNotifierProvider(create: (_) => sl<XProvider>())`
-///   trong `builder` của route tương ứng và bỏ dòng tương ứng ở đây.
-/// - **Service/Repository** (`Provider.value`): để View gọi trực tiếp vài
-///   thao tác không cần ViewModel riêng (chia sẻ, mở bản đồ, tra bảo hành).
+/// Danh sách provider cấp cho cây widget toàn ứng dụng.
 List<SingleChildWidget> buildAppProviders() => [
       // --- Hạ tầng chỉ đọc ----------------------------------------------
       Provider<AppConfig>.value(value: sl<AppConfig>()),
@@ -37,31 +26,26 @@ List<SingleChildWidget> buildAppProviders() => [
       Provider<AppUpdateService>.value(value: sl<AppUpdateService>()),
       Provider<DeepLinkService>.value(value: sl<DeepLinkService>()),
 
-      // --- App-scoped ----------------------------------------------------
+      // --- App-scoped (phiên OIDC, đồng bộ Watchlist, Ví Demo) ----------
       ChangeNotifierProvider<AppStateProvider>.value(
         value: sl<AppStateProvider>(),
       ),
-
-      // ChangeNotifierProvider<NotificationProvider>.value(
-      //   value: sl().get<NotificationProvider>(),
-      // ),
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: sl<AuthProvider>(),
+      ),
+      ChangeNotifierProvider<WatchListProvider>.value(
+        value: sl<WatchListProvider>(),
+      ),
+      ChangeNotifierProvider<WalletProvider>.value(
+        value: sl<WalletProvider>(),
+      ),
 
       // --- Screen-scoped --------------------------------------------------
-      // ChangeNotifierProvider<HomeProvider>(create: (_) => sl<HomeProvider>()),
-
-      // ChangeNotifierProvider<ReviewProvider>(
-      //   create: (_) => sl<ReviewProvider>(),
-      // ),
-
       ChangeNotifierProvider<SearchProvider>(
         create: (_) => sl<SearchProvider>(),
       ),
-
       ChangeNotifierProvider<CoinListProvider>(
         create: (_) => sl<CoinListProvider>(),
-      ),
-      ChangeNotifierProvider<WatchListProvider>(
-        create: (_) => sl<WatchListProvider>(),
       ),
       ChangeNotifierProvider<MarketProvider>(
         create: (_) => sl<MarketProvider>(),
@@ -69,6 +53,7 @@ List<SingleChildWidget> buildAppProviders() => [
       ChangeNotifierProvider<GlobalProvider>(
         create: (_) => sl<GlobalProvider>(),
       ),
-      //changeNotifierProvider<ProductDetailProvider>(
-      //create:(_) => sl<ProductDetailProvider> ()),
+      ChangeNotifierProvider<HomeProvider>(
+        create: (_) => sl<HomeProvider>(),
+      ),
     ];

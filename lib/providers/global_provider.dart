@@ -30,7 +30,7 @@ class MarketOverview {
 /// Bước sau:
 /// - Tin tức và "Tìm hiểu" (UI có 2 tab này) cần nguồn tin — KHÔNG có trong
 ///   `all_api_formatted.md`; chốt nguồn rồi thêm repository riêng.
-/// - Tự làm mới 60s bằng `Timer.periodic` (huỷ ở `dispose`).
+/// - Làm mới thủ công; dữ liệu `/global` được cache 60s trong repository.
 class GlobalProvider extends BaseViewModel {
   GlobalProvider({required MarketRepository repository})
       : _repository = repository;

@@ -85,6 +85,7 @@ abstract interface class ApiClient {
     required JsonParser<T> parser,
     Object? body,
     Map<String, dynamic>? query,
+    Map<String, String>? headers,
     ApiCancelToken? cancelToken,
   });
 
@@ -93,6 +94,7 @@ abstract interface class ApiClient {
     required JsonParser<T> parser,
     Object? body,
     Map<String, dynamic>? query,
+    Map<String, String>? headers,
     ApiCancelToken? cancelToken,
   });
 
@@ -101,6 +103,7 @@ abstract interface class ApiClient {
     required JsonParser<T> parser,
     Object? body,
     Map<String, dynamic>? query,
+    Map<String, String>? headers,
     ApiCancelToken? cancelToken,
   });
 

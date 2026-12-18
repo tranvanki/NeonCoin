@@ -1,3 +1,5 @@
+import 'package:hhmmobile/core/network/binance_api_client.dart';
+
 import '../../core/network/api_client.dart';
 import '../../core/network/api_endpoints.dart';
 import '../../core/result/result.dart';
@@ -41,10 +43,13 @@ class SelectableCoin {
 
 /// Nguồn dữ liệu token từ CoinGecko.
 class CoinRepository {
-  CoinRepository({required ApiClient apiClient}) : _api = apiClient;
+  CoinRepository(
+      {required ApiClient apiClient, required BinanceApiClient binance})
+      : _api = apiClient,
+        _binance = binance;
 
   final ApiClient _api;
-
+  final BinanceApiClient _binance;
   // Vùng nhớ tạm lưu Cache tại Repository (tồn tại suốt vòng đời app)
   List<TokenModel>? _cachedTokens;
   DateTime? _cachedAt;
@@ -54,6 +59,8 @@ class CoinRepository {
   /// `/coins/list` không có phân trang hay delta API nên mỗi lần gọi thật tải
   /// lại toàn bộ ~22k token; chặn refresh dồn dập để không đốt rate limit 429.
   static const Duration _minRefetch = Duration(seconds: 60);
+  // Cache RAM tập mã coin Binance Spot suốt phiên chạy app.
+  Set<String>? _cachedBinanceSymbols;
 
   /// `GET /coins/list` — toàn bộ token CoinGecko đang theo dõi.
   ///
@@ -136,4 +143,104 @@ class CoinRepository {
               .toList(growable: false);
         },
       );
+
+  /// Lấy tập symbol được niêm yết trên Binance Spot (có cache RAM).
+  Future<Set<String>> getBinanceWhitelist({ApiCancelToken? cancelToken}) async {
+    final cached = _cachedBinanceSymbols;
+    if (cached != null && cached.isNotEmpty) return cached;
+
+    final result = await _binance.getTradableUsdtSymbols(
+      cancelToken: cancelToken,
+    );
+    final symbols = result.dataOrNull;
+    if (symbols != null && symbols.isNotEmpty) {
+      _cachedBinanceSymbols = symbols;
+      return symbols;
+    }
+    return const <String>{};
+  }
+
+  /// Tìm coin qua `GET /search?query=...` trả đủ ID, logo và hạng vốn hóa.
+  Future<Result<List<SelectableCoin>>> searchCoins(
+    String keyword, {
+    ApiCancelToken? cancelToken,
+  }) =>
+      _api.get<List<SelectableCoin>>(
+        ApiEndpoints.search,
+        query: {'query': keyword},
+        cancelToken: cancelToken,
+        parser: (json) {
+          if (json is! Map) return const <SelectableCoin>[];
+          final coins = json['coins'];
+          if (coins is! List) return const <SelectableCoin>[];
+          return coins
+              .whereType<Map<String, dynamic>>()
+              .map(SelectableCoin.fromSearchJson)
+              .where((c) => c.id.isNotEmpty && c.symbol.isNotEmpty)
+              .toList(growable: false);
+        },
+      );
+
+  /// Kiểm tra một coin có vượt qua bộ lọc rác Binance Spot hay không.
+  static bool passesBinanceJunkFilter(
+    String upperSymbol,
+    int? rank,
+    Set<String> binanceSymbols,
+  ) {
+    if (binanceSymbols.isNotEmpty) {
+      return binanceSymbols.contains(upperSymbol) && rank != null && rank > 0;
+    }
+    // Fallback an toàn nếu mạng chặn domain Binance: chỉ giữ Top 500 theo vốn hóa.
+    return rank != null && rank > 0 && rank <= 500;
+  }
+
+  /// Lọc rác qua Binance whitelist, khử trùng mã giả mạo (giữ coin có rank tốt nhất)
+  /// và chấm điểm độ khớp từ khóa.
+  static List<SelectableCoin> rankAndFilterCoins({
+    required Iterable<SelectableCoin> source,
+    required String keyword,
+    required Set<String> binanceSymbols,
+  }) {
+    final q = keyword.trim().toLowerCase();
+    final bestBySymbol = <String, SelectableCoin>{};
+
+    for (final c in source) {
+      final upperSym = c.symbol.toUpperCase();
+      if (!passesBinanceJunkFilter(upperSym, c.marketCapRank, binanceSymbols)) {
+        continue;
+      }
+
+      if (q.isNotEmpty) {
+        final matches = upperSym.toLowerCase().contains(q) ||
+            c.name.toLowerCase().contains(q) ||
+            c.id.toLowerCase().contains(q);
+        if (!matches) continue;
+      }
+
+      final existing = bestBySymbol[upperSym];
+      if (existing == null ||
+          (c.marketCapRank ?? 999999) < (existing.marketCapRank ?? 999999)) {
+        bestBySymbol[upperSym] = c;
+      }
+    }
+
+    final list = bestBySymbol.values.toList();
+    list.sort((a, b) {
+      if (q.isNotEmpty) {
+        final scoreCmp = _matchScore(a, q).compareTo(_matchScore(b, q));
+        if (scoreCmp != 0) return scoreCmp;
+      }
+      return (a.marketCapRank ?? 999999).compareTo(b.marketCapRank ?? 999999);
+    });
+    return list;
+  }
+
+  static int _matchScore(SelectableCoin c, String q) {
+    final sym = c.symbol.toLowerCase();
+    final name = c.name.toLowerCase();
+    if (sym == q) return 0;
+    if (sym.startsWith(q)) return 1;
+    if (name.startsWith(q)) return 2;
+    return 3;
+  }
 }

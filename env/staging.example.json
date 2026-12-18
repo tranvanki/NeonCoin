@@ -1,11 +1,14 @@
 {
   "FLAVOR": "staging",
   "API_BASE_URL": "https://api.coingecko.com/api/v3",
+  "BFF_BASE_URL": "http://localhost:3000",
   "WEB_BASE_URL": "https://www.coingecko.com",
   "CDN_BASE_URL": "https://coin-images.coingecko.com/",
   "API_TIMEOUT_SECONDS": "30",
-  "USE_MOCK_API": "false",
   "ENABLE_LOGGING": "true",
+  "OIDC_ISSUER": "http://localhost:8080/realms/neoncoin-local",
+  "OIDC_CLIENT_ID": "neoncoin-mobile",
+  "OIDC_REDIRECT_URI": "com.neoncoin.app://oauth2redirect",
   "SENTRY_DSN": "",
   "DEFAULT_LOCALE": "vi_VN"
 }

@@ -50,6 +50,20 @@ class MarketProvider extends BaseViewModel {
 
   /// Danh sách đã áp dụng sắp xếp.
   List<CoinMarketModel> get coins => _coins;
+
+  ///top 3 coin
+  List<CoinMarketModel> get top3HighestPriceCoins {
+    //1. Chỉ lấy những coin có giá hợp lệ
+    final pricedCoins = _fetched
+        .where((coins) => coins.currentPrice != null || coins.currentPrice! > 0)
+        .toList();
+    // 2. Sắp xếp giảm dần theo giá: b đứng trước a nếu giá b > giá a
+    pricedCoins.sort(
+      (a, b) => b.currentPrice!.compareTo(a.currentPrice!),
+    );
+    return List.unmodifiable(pricedCoins.take(3));
+  }
+
   MarketFilter get filter => _filter;
   MarketSort get sort => _sort;
   bool get ascending => _ascending;
@@ -154,6 +168,7 @@ class MarketProvider extends BaseViewModel {
 
   Future<Result<List<CoinMarketModel>>> _fetchFirstPage(
     ApiCancelToken token,
+    // sparkline = true,
   ) async {
     if (_filter == MarketFilter.all) {
       return _repository.getMarkets(perPage: pageSize, cancelToken: token);

@@ -83,6 +83,7 @@ class ErrorMapper {
     final kind = switch (status) {
       401 || 403 => FailureKind.unauthorized,
       404 => FailureKind.notFound,
+      409 => FailureKind.business,
       400 || 422 => FailureKind.validation,
       429 => FailureKind.rateLimited,
       final int s when s >= 500 => FailureKind.server,

@@ -16,8 +16,8 @@ class FakeMarketRepository extends Fake implements MarketRepository {
   Result<List<CoinMarketModel>> Function(int page, List<String>? coinIds)
       marketsHandler = (_, __) => const Ok(<CoinMarketModel>[]);
 
-  final List<({int page, List<String>? coinIds, bool sparkline})> marketCalls =
-      [];
+  final List<({int page, int perPage, List<String>? coinIds, bool sparkline})>
+      marketCalls = [];
 
   @override
   Future<Result<List<CoinMarketModel>>> getMarkets({
@@ -28,7 +28,12 @@ class FakeMarketRepository extends Fake implements MarketRepository {
     List<String>? coinIds,
     ApiCancelToken? cancelToken,
   }) async {
-    marketCalls.add((page: page, coinIds: coinIds, sparkline: sparkline));
+    marketCalls.add((
+      page: page,
+      perPage: perPage,
+      coinIds: coinIds,
+      sparkline: sparkline,
+    ));
     return marketsHandler(page, coinIds);
   }
 

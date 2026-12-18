@@ -8,6 +8,9 @@ import 'package:hhmmobile/data/repository/coin_repository.dart';
 /// lần gọi để kiểm tra cache/tải lại.
 class FakeCoinRepository extends Fake implements CoinRepository {
   Result<List<TokenModel>> tokensResult = const Ok(<TokenModel>[]);
+  Set<String> binanceWhitelist = const <String>{};
+  Result<List<SelectableCoin>> Function(String keyword) searchHandler =
+      (_) => const Ok(<SelectableCoin>[]);
   int getTokensCalls = 0;
 
   @override
@@ -19,6 +22,17 @@ class FakeCoinRepository extends Fake implements CoinRepository {
     getTokensCalls++;
     return tokensResult;
   }
+
+  @override
+  Future<Set<String>> getBinanceWhitelist({ApiCancelToken? cancelToken}) async =>
+      binanceWhitelist;
+
+  @override
+  Future<Result<List<SelectableCoin>>> searchCoins(
+    String keyword, {
+    ApiCancelToken? cancelToken,
+  }) async =>
+      searchHandler(keyword);
 }
 
 TokenModel token(String id, {String? symbol, String? name}) => TokenModel(

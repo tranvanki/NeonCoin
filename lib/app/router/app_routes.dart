@@ -86,8 +86,9 @@ class AppRoutes {
   static String coinDetailPath(String coinId) =>
       '/coin/${Uri.encodeComponent(coinId)}';
 
-  static String coinSellPath(String coinId) =>
-      '/coin/${Uri.encodeComponent(coinId)}/sell';
+  static String coinSellPath(String coinId, {String? side}) =>
+      '/coin/${Uri.encodeComponent(coinId)}/sell'
+      '${side == null || side.isEmpty ? '' : '?side=${Uri.encodeComponent(side)}'}';
   static String productReviewsPath(String productId) =>
       '$productReviews/$productId';
   //ProductReviewsScreen get all review

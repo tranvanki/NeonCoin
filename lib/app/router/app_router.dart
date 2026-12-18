@@ -3,16 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:hhmmobile/app/di/service_locator.dart';
 import 'package:hhmmobile/core/storage/local_storage.dart';
 import 'package:hhmmobile/data/model/crypto/coin_market.dart';
+import 'package:hhmmobile/data/repository/trade_repository.dart';
 import 'package:hhmmobile/providers/app_state_provider.dart';
 import 'package:hhmmobile/providers/sell_coin_provider.dart';
-import 'package:hhmmobile/providers/watchlist_provider.dart';
 import 'package:hhmmobile/services/navigation_service.dart';
 import 'package:hhmmobile/views/screens/account/account_screen.dart';
 import 'package:hhmmobile/views/screens/coin/coin_detail.dart';
 import 'package:hhmmobile/views/screens/coin/sell_coin_screen.dart';
+import 'package:hhmmobile/views/screens/order/order_history_screen.dart';
 import 'package:hhmmobile/views/screens/search/search_screen.dart';
 import 'package:hhmmobile/views/screens/watchlist/watchlist_select.dart';
-import 'package:hhmmobile/views/widgets/common/search_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:hhmmobile/views/screens/globalStats/global_screen.dart';
 import 'package:hhmmobile/views/screens/home_screen.dart';
@@ -22,7 +22,7 @@ import 'package:hhmmobile/views/screens/onBoarding/onboarding_screen.dart';
 import 'package:hhmmobile/views/screens/settings/settings_screen.dart';
 import 'package:hhmmobile/views/screens/splash/splash_screen.dart';
 import 'package:hhmmobile/views/screens/watchlist/watchlist_screen.dart';
-import '../../providers/coin_list_provider.dart';
+import '../../providers/watchlist_select_provider.dart';
 
 import '../../core/config/app_constants.dart';
 import 'app_routes.dart';
@@ -111,37 +111,53 @@ class AppRouter {
           },
         ),
         GoRoute(
-            path: AppRoutes.coinSell,
-            builder: (context, state) {
-              final coin = state.extra is CoinMarketModel
-                  ? state.extra as CoinMarketModel
-                  : null;
-              if (coin == null) {
-                return const PlaceholderScreen(
-                  title: 'Thiếu dữ liệu coin',
-                  note: 'Vui lòng mở màn hình bán từ trang chi tiết coin.',
-                );
-              }
-              // Provider sống theo vòng đời route: đóng màn bán thì tự dispose & hủy request.
-              return ChangeNotifierProvider<SellCoinProvider>(
-                create: (_) => sl<SellCoinProvider>(),
-                child: SellCoinScreen(coin: coin),
+          path: AppRoutes.coinSell,
+          builder: (context, state) {
+            final coin = state.extra is CoinMarketModel
+                ? state.extra as CoinMarketModel
+                : null;
+            if (coin == null) {
+              return const PlaceholderScreen(
+                title: 'Thiếu dữ liệu coin',
+                note: 'Vui lòng mở màn hình giao dịch từ trang chi tiết coin.',
               );
-            }),
+            }
+            final sideParam =
+                (state.uri.queryParameters['side'] ?? '').toLowerCase();
+            final initialSide =
+                sideParam == 'buy' ? TradeSide.buy : TradeSide.sell;
+            return ChangeNotifierProvider<SellCoinProvider>(
+              create: (_) => SellCoinProvider(
+                repository: sl<TradeRepository>(),
+                initialSide: initialSide,
+              ),
+              child: SellCoinScreen(coin: coin, initialSide: initialSide),
+            );
+          },
+        ),
+        GoRoute(
+          path: AppRoutes.orders,
+          builder: (context, state) => const OrderHistoryScreen(),
+        ),
+        GoRoute(
+          path: AppRoutes.global,
+          builder: (context, state) => const GlobalScreen(),
+        ),
         GoRoute(
           path: AppRoutes.settings,
           builder: (context, state) => const SettingsScreen(),
         ),
-        GoRoute(
-          path: AppRoutes.account,
-          builder: (context, state) => const AccountScreen(),
-        ),
+        // GoRoute(
+        //   path: AppRoutes.accountTab,
+        //   builder: (context, state) => const AccountScreen(),
+        // ),
         GoRoute(
           path: AppRoutes.watchlistSelect,
           // Provider sống theo route: mở lại là một danh sách tick mới, đóng
           // màn hình thì dispose luôn (huỷ request còn đang chạy).
-          builder: (context, state) => ChangeNotifierProvider<CoinListProvider>(
-            create: (_) => sl<CoinListProvider>(),
+          builder: (context, state) =>
+              ChangeNotifierProvider<WatchlistSelectProvider>(
+            create: (_) => sl<WatchlistSelectProvider>(),
             child: const WatchlistSelect(),
           ),
         ),
@@ -186,7 +202,7 @@ class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  path: AppRoutes.chart,
+                  path: AppRoutes.market,
                   builder: (context, state) => const MarketScreen(),
                 ),
               ],
@@ -194,8 +210,8 @@ class AppRouter {
             StatefulShellBranch(
               routes: [
                 GoRoute(
-                  path: AppRoutes.global,
-                  builder: (context, state) => const GlobalScreen(),
+                  path: AppRoutes.account,
+                  builder: (context, state) => const AccountScreen(),
                 ),
               ],
             ),

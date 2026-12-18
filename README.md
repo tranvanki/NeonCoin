@@ -8,11 +8,13 @@ Kiến trúc chuẩn **MVVM + Provider**, không sử dụng cơ sở dữ liệ
 
 ---
 
-## 1. Scope & Phạm vi dự án
+## 1. Scope & Kiến trúc App–Server (v1 Local Demo)
 
-- **Chỉ đọc và hiển thị (Read-only):** Lấy dữ liệu thông tin thị trường, danh sách coin, giá thời gian thực, và biểu đồ lịch sử để hiển thị cho người dùng.
-- **Nguồn dữ liệu duy nhất:** Kết nối trực tiếp tới **CoinGecko Free REST API** (`https://api.coingecko.com/api/v3`), không thông qua Backend Intermediate/BFF.
-- **Không lưu trữ cơ sở dữ liệu (No DB/SQL):** Không sử dụng SQLite, Hive, Isar hay bất kỳ cơ sở dữ liệu quan hệ/phi quan hệ nào. Dữ liệu được quản lý hoàn toàn trên bộ nhớ tạm (In-Memory State) và polling cập nhật trực tiếp từ API.
+- **Dữ liệu thị trường công khai (Direct-to-CoinGecko):** Các màn hình Trang chủ, Thị trường, Chỉ số toàn cầu, Tìm kiếm và Chi tiết coin gọi trực tiếp **CoinGecko Free REST API** (`https://api.coingecko.com/api/v3`). Khi NeonCoin Server tắt, toàn bộ màn hình xem giá vẫn dùng được bình thường.
+- **Đăng nhập OIDC + PKCE (Keycloak Local):** Xác thực qua `flutter_appauth` trên trình duyệt hệ thống (`realm: neoncoin-local`, public client `neoncoin-mobile`, không có client secret), lưu token bằng `flutter_secure_storage`.
+- **Đồng bộ Watchlist & Giao dịch Binance Spot Testnet qua NeonCoin Server (`BFF_BASE_URL`):**
+  - Khi đăng nhập lần đầu, gộp watchlist trên máy với watchlist PostgreSQL trên server (không trùng coin) rồi xóa bản tạm trên máy để không lẫn dữ liệu giữa các người dùng. Khi đăng xuất, xóa sạch token và cache riêng của tài khoản, giữ nguyên recent searches/views và cài đặt giao diện trên máy.
+  - Ví Demo (`GET /api/v1/account/balances`), Đặt lệnh Mua/Bán Market & Limit (`POST /api/v1/orders` kèm `Idempotency-Key`) và Lịch sử lệnh & Đối chiếu (`GET /api/v1/orders`, `GET /api/v1/orders/:id`) đi hoàn toàn qua NeonCoin Server. Tuyệt đối không còn Binance API key/secret hay đường gọi lệnh Mainnet trong cấu hình hoặc bản build Flutter.
 
 ---
 

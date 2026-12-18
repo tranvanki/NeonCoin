@@ -1,6 +1,5 @@
 import '../error/failure.dart';
 
-
 /// Kiểu trả về chuẩn của mọi repository: thành công có dữ liệu, hoặc thất bại
 /// có [Failure]. Không dùng `throw` xuyên qua ranh giới repository → ViewModel.
 sealed class Result<T> {
@@ -29,7 +28,6 @@ sealed class Result<T> {
         Ok<T>(:final data) => Ok<R>(transform(data)),
         Err<T>(:final failure) => Err<R>(failure),
       };
-
   R fold<R>({
     required R Function(T data) onOk,
     required R Function(Failure failure) onErr,

@@ -1,50 +1,47 @@
-import 'dart:convert';
-
-import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
-import '../config/app_config.dart';
 import '../error/error_mapper.dart';
-import '../error/failure.dart';
 import '../result/result.dart';
+import '../../data/model/crypto/binance_ticker.dart';
 import 'api_client.dart';
 import 'api_endpoints.dart';
 
-/// Client chuyên gọi Binance Spot API v3 (ký HMAC-SHA256 & tự đồng bộ giờ server).
+/// Client chỉ đọc metadata và giá giao dịch công khai từ Binance.
+///
+/// Tuyệt đối KHÔNG chứa API key/secret, KHÔNG ký lệnh và KHÔNG gọi bất kỳ
+/// endpoint giao dịch hay số dư nào. Mọi thao tác ví & đặt lệnh đều đi qua NeonCoin Server.
 class BinanceApiClient {
-  BinanceApiClient({required AppConfig config, Dio? dio})
-      : _config = config,
-        _dio = dio ??
+  BinanceApiClient({Dio? publicMarketDio})
+      : _publicMarketDio = publicMarketDio ??
             Dio(
               BaseOptions(
-                baseUrl: config.binanceBaseUrl,
-                connectTimeout: config.apiTimeout,
-                receiveTimeout: config.apiTimeout,
-                sendTimeout: config.apiTimeout,
+                baseUrl: 'https://data-api.binance.vision',
+                connectTimeout: const Duration(seconds: 15),
+                receiveTimeout: const Duration(seconds: 15),
                 responseType: ResponseType.json,
-                // Cho phép đọc body lỗi 4xx của Binance (400/401/429) để hiển thị msg thật.
-                validateStatus: (status) => status != null && status < 500,
               ),
             );
 
-  final AppConfig _config;
-  final Dio _dio;
+  final Dio _publicMarketDio;
 
-  /// Độ lệch (ms) giữa giờ máy điện thoại và giờ server Binance.
-  int? _serverTimeOffsetMs;
+  BinanceTickerSession connectUsdtTickers(Set<String> symbols) {
+    if (symbols.isEmpty) {
+      throw ArgumentError.value(symbols, 'symbols', 'Must not be empty.');
+    }
 
-  /// Dio riêng đọc metadata thị trường công khai từ Binance Mainnet Data API
-  /// (không cần key, luôn có đủ ~450 coin thật kể cả khi đặt lệnh đang trỏ Testnet).
+    final streamNames = symbols
+        .map((symbol) => '${symbol.toLowerCase()}@ticker')
+        .toList()
+      ..sort();
+    final uri = Uri.parse(
+      'wss://stream.binance.com:9443/stream?streams=${streamNames.join('/')}',
+    );
+    return BinanceTickerSession(WebSocketChannel.connect(uri));
+  }
 
-  final Dio _publicMarketDio = Dio(BaseOptions(
-    baseUrl: 'https://data-api.binance.vision',
-    connectTimeout: const Duration(seconds: 15),
-    receiveTimeout: const Duration(seconds: 15),
-    responseType: ResponseType.json,
-  ));
-
-  /// Lấy tập hợp mã coin (VD: {'BTC', 'ETH', 'BNB', 'SOL'...}) đang giao dịch
-  /// cặp USDT trên Binance Spot — dùng làm bộ lọc loại bỏ coin rác.
+  /// Lấy tập hợp mã coin (VD: {'BTC', 'ETH', 'BNB', 'SOL'...}) đang niêm yết
+  /// cặp USDT để lọc bỏ coin rác trong ô tìm kiếm CoinGecko.
   Future<Result<Set<String>>> getTradableUsdtSymbols({
     ApiCancelToken? cancelToken,
   }) async {
@@ -55,10 +52,10 @@ class BinanceApiClient {
         cancelToken: cancelToken,
       );
       final data = response.data;
-      if (data! is Map) return const Ok(<String>{});
+      if (data is! Map) return const Ok(<String>{});
       final symbols = data['symbols'];
       if (symbols is! List) return const Ok(<String>{});
-      // Loại bỏ token đòn bẩy (UP/DOWN/BULL/BEAR) để danh sách sạch hoàn toàn.
+
       final leveragedSuffix = RegExp(r'(UP|DOWN|BULL|BEAR)$');
       final result = <String>{};
       for (final raw in symbols.whereType<Map>()) {
@@ -77,126 +74,18 @@ class BinanceApiClient {
       return Err(ErrorMapper.map(e, s));
     }
   }
+}
 
-  /// Gọi GET có ký chữ ký (dùng cho `/api/v3/account`).
-  Future<Result<T>> signedGet<T>(
-    String path, {
-    required JsonParser<T> parser,
-    Map<String, String> params = const {},
-    ApiCancelToken? cancelToken,
-  }) =>
-      _sendSigned(
-        method: 'GET',
-        path: path,
-        params: params,
-        parser: parser,
-        cancelToken: cancelToken,
-      );
+class BinanceTickerSession {
+  BinanceTickerSession(this._channel);
 
-  /// Gọi POST có ký chữ ký (dùng cho `/api/v3/order`).
-  Future<Result<T>> signedPost<T>(
-    String path, {
-    required JsonParser<T> parser,
-    Map<String, String> params = const {},
-    ApiCancelToken? cancelToken,
-  }) =>
-      _sendSigned(
-        method: 'POST',
-        path: path,
-        params: params,
-        parser: parser,
-        cancelToken: cancelToken,
-      );
+  final WebSocketChannel _channel;
+  Future<void> get ready => _channel.ready;
 
-  /// Quy trình gửi request có ký: kiểm tra key -> đồng bộ giờ -> ký HMAC -> gọi Dio -> parse.
-  Future<Result<T>> _sendSigned<T>({
-    required String method,
-    required String path,
-    required Map<String, String> params,
-    required JsonParser<T> parser,
-    ApiCancelToken? cancelToken,
-  }) async {
-    // 1. Chặn sớm nếu chưa cấu hình API key/secret.
-    if (!_config.hasBinanceKeys) {
-      return const Err(
-        Failure.business(
-          'Chưa cấu hình BINANCE_API_KEY / BINANCE_API_SECRET.',
-        ),
-      );
-    }
+  Stream<BinanceTicker> get tickers => _channel.stream
+      .map(BinanceTicker.tryParse)
+      .where((ticker) => ticker != null)
+      .cast<BinanceTicker>();
 
-    try {
-      // 2. Đồng bộ giờ server lần đầu để tránh lỗi Binance -1021 (lệch đồng hồ máy).
-      await _ensureTimeSynced();
-      final timestamp =
-          DateTime.now().millisecondsSinceEpoch + (_serverTimeOffsetMs ?? 0);
-
-      // 3. Gộp tham số nghiệp vụ với recvWindow và timestamp bắt buộc của Binance.
-      final allParams = <String, String>{
-        ...params,
-        'recvWindow': '5000',
-        'timestamp': timestamp.toString(),
-      };
-
-      // 4. Tạo queryString chuẩn và ký HMAC-SHA256 bằng API Secret.
-      final queryString = _encodeQuery(allParams);
-      final signature = _sign(queryString);
-
-      // 5. Nối thẳng queryString + signature vào URL để Dio không tự sắp xếp/encode lại
-      // (tránh lỗi -1022 Signature invalid).
-      final signedUrl = '$path?$queryString&signature=$signature';
-
-      final response = await _dio.request<dynamic>(
-        signedUrl,
-        cancelToken: cancelToken,
-        options: Options(
-          method: method,
-          // Header bắt buộc định danh API Key trên Binance.
-          headers: {'X-MBX-APIKEY': _config.binanceApiKey},
-        ),
-      );
-
-      final status = response.statusCode ?? 0;
-      if (status < 200 || status >= 300) {
-        return Err(
-          ErrorMapper.map(
-            DioException.badResponse(
-              statusCode: status,
-              requestOptions: response.requestOptions,
-              response: response,
-            ),
-          ),
-        );
-      }
-
-      return Ok(parser(response.data));
-    } catch (e, s) {
-      return Err(ErrorMapper.map(e, s));
-    }
-  }
-
-  /// Lấy giờ server Binance 1 lần rồi lưu độ lệch.
-  Future<void> _ensureTimeSynced() async {
-    if (_serverTimeOffsetMs != null) return;
-    final res = await _dio.get<dynamic>(ApiEndpoints.binanceTime);
-    final serverTime = (res.data as Map?)?['serverTime'];
-    if (serverTime is num) {
-      _serverTimeOffsetMs =
-          serverTime.toInt() - DateTime.now().millisecondsSinceEpoch;
-    }
-  }
-
-  /// Mã hóa Map thành chuỗi `k1=v1&k2=v2` giữ nguyên thứ tự để ký.
-  String _encodeQuery(Map<String, String> params) => params.entries
-      .map(
-        (e) =>
-            '${Uri.encodeQueryComponent(e.key)}=${Uri.encodeQueryComponent(e.value)}',
-      )
-      .join('&');
-
-  /// Ký chuỗi query bằng thuật toán HMAC-SHA256 theo tài liệu Binance.
-  String _sign(String payload) {
-    final hmac = Hmac(sha256, utf8.encode(_config.binanceApiSecret));
-    return hmac.convert(utf8.encode(payload)).toString();
-  }
+  Future<void> close() => _channel.sink.close();
 }

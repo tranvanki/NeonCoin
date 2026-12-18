@@ -18,25 +18,34 @@ import 'api_response.dart';
 class DioApiClient implements ApiClient {
   DioApiClient({
     required AppConfig config,
+    String? baseUrl,
+    bool enableAuthRefresh = false,
     Dio? dio,
   })  : _config = config,
         _dio = dio ?? Dio() {
     _dio.options = BaseOptions(
-      baseUrl: config.apiBaseUrl,
+      baseUrl: baseUrl ?? config.apiBaseUrl,
       connectTimeout: config.apiTimeout,
       receiveTimeout: config.apiTimeout,
       sendTimeout: config.apiTimeout,
       responseType: ResponseType.json,
       contentType: Headers.jsonContentType,
       headers: const <String, String>{'Accept': 'application/json'},
-      // Tự xử lý status thay vì để Dio ném cho mọi mã khác 2xx, vì CoinGecko
-      // trả lỗi kèm body cần đọc (429 rate limit, 404 coin không tồn tại).
-      validateStatus: (status) => status != null && status < 500,
+      // Với kênh BFF có gắn AuthInterceptor: để 401 đi vào onError nhằm tự refresh token.
+      // Các mã 4xx còn lại vẫn đi qua _handle để đọc thông điệp lỗi chi tiết từ body.
+      validateStatus: (status) =>
+          status != null &&
+          status < 500 &&
+          (!enableAuthRefresh || status != 401),
     );
 
     // Dio phụ cho AuthInterceptor phát lại request sau khi refresh —
     // không gắn interceptor để tránh đệ quy refresh.
-    _retryDio = Dio(_dio.options);
+    _retryDio = Dio(
+      _dio.options.copyWith(
+        validateStatus: (status) => status != null && status < 500,
+      ),
+    );
   }
 
   final AppConfig _config;
@@ -106,6 +115,7 @@ class DioApiClient implements ApiClient {
     required JsonParser<T> parser,
     Object? body,
     Map<String, dynamic>? query,
+    Map<String, String>? headers,
     ApiCancelToken? cancelToken,
   }) =>
       _send(
@@ -114,6 +124,7 @@ class DioApiClient implements ApiClient {
         parser: parser,
         body: body,
         query: query,
+        headers: headers,
         cancelToken: cancelToken,
       );
 
@@ -123,6 +134,7 @@ class DioApiClient implements ApiClient {
     required JsonParser<T> parser,
     Object? body,
     Map<String, dynamic>? query,
+    Map<String, String>? headers,
     ApiCancelToken? cancelToken,
   }) =>
       _send(
@@ -131,6 +143,7 @@ class DioApiClient implements ApiClient {
         parser: parser,
         body: body,
         query: query,
+        headers: headers,
         cancelToken: cancelToken,
       );
 
@@ -140,6 +153,7 @@ class DioApiClient implements ApiClient {
     required JsonParser<T> parser,
     Object? body,
     Map<String, dynamic>? query,
+    Map<String, String>? headers,
     ApiCancelToken? cancelToken,
   }) =>
       _send(
@@ -148,6 +162,7 @@ class DioApiClient implements ApiClient {
         parser: parser,
         body: body,
         query: query,
+        headers: headers,
         cancelToken: cancelToken,
       );
 

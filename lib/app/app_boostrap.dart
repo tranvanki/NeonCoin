@@ -5,6 +5,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import '../core/config/app_config.dart';
 import '../core/utils/logger.dart';
 import '../providers/app_state_provider.dart';
+import '../providers/auth_provider.dart';
 
 import '../services/crash_service.dart';
 import '../services/deep_link_service.dart';
@@ -64,8 +65,8 @@ class AppBootstrap {
         AppLogger.onError = (error, stack, {context}) =>
             unawaited(crash.recordError(error, stack, context: context));
 
-        // Bắt buộc xong trước khi vẽ: biết người dùng đã đăng nhập hay chưa,
-        // nếu không router sẽ nhấp nháy giữa login và trang chủ.
+        // Khôi phục phiên OIDC đã lưu (nếu có); không chặn app nếu BFF đang tắt.
+        await sl<AuthProvider>().restoreSession();
 
         runApp(const GeckoApp());
 

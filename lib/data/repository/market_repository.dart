@@ -2,6 +2,7 @@ import 'package:hhmmobile/data/model/crypto/coin_market.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/network/api_endpoints.dart';
+import '../../core/network/binance_api_client.dart';
 import '../../core/result/result.dart';
 import '../model/crypto/coin_category.dart';
 import '../model/system/global_stats.dart';
@@ -9,14 +10,40 @@ import '../model/system/global_stats.dart';
 class MarketRepository {
   MarketRepository({
     required ApiClient apiClient,
-  }) : _api = apiClient;
+    BinanceApiClient? binanceApiClient,
+  })  : _api = apiClient,
+        _binance = binanceApiClient ?? BinanceApiClient();
+
   final ApiClient _api;
+  final BinanceApiClient _binance;
 
   // Tab 1 và Tab 3 cùng đọc /global; cache RAM ngắn để chuyển tab không gọi
   // lại và không đốt rate limit 429 của gói Free.
   static const Duration _globalTtl = Duration(seconds: 60);
   GlobalStats? _cachedGlobal;
   DateTime? _globalCachedAt;
+  Set<String>? _cachedBinanceSymbols;
+
+  /// Binance's `@ticker` stream publishes price and 24h change about once
+  /// per second. Only symbols returned by [getBinanceUsdtSymbols] are valid.
+  BinanceTickerSession connectBinanceUsdtTickers(Set<String> symbols) =>
+      _binance.connectUsdtTickers(symbols);
+
+  Future<Result<Set<String>>> getBinanceUsdtSymbols({
+    ApiCancelToken? cancelToken,
+  }) async {
+    final cached = _cachedBinanceSymbols;
+    if (cached != null) return Ok(cached);
+
+    final result = await _binance.getTradableUsdtSymbols(
+      cancelToken: cancelToken,
+    );
+    final symbols = result.dataOrNull;
+    if (symbols != null && symbols.isNotEmpty) {
+      _cachedBinanceSymbols = Set.unmodifiable(symbols);
+    }
+    return result;
+  }
 
   /// Lấy danh sách thị trường tiền điện tử
   /// [vsCurrency] mặc định là 'usd'

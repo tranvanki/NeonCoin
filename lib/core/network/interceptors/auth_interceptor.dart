@@ -40,6 +40,8 @@ class AuthInterceptor extends QueuedInterceptor {
     '/coins',
     '/global',
     '/search',
+    '/simple',
+    '/health',
   };
 
   bool _isPublic(String path) => _publicPrefixes.any(path.startsWith);

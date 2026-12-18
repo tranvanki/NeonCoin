@@ -17,8 +17,8 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.bitcoindataapp"
-        // flutter_appauth yêu cầu scheme redirect; đặt trùng applicationId.
-        manifestPlaceholders["appAuthRedirectScheme"] = "com.example.bitcoindataapp"
+        // flutter_appauth yêu cầu scheme redirect khớp client neoncoin-mobile trên Keycloak.
+        manifestPlaceholders["appAuthRedirectScheme"] = "com.neoncoin.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

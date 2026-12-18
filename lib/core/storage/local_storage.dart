@@ -166,4 +166,12 @@ class LocalStorage {
     }
     return setStringList(_kWatchlistIds, list);
   }
+
+  /// Ghi đè toàn bộ danh sách watchlist cục bộ.
+  Future<bool> setWatchlistIds(List<String> coinIds) =>
+      setStringList(_kWatchlistIds, coinIds);
+
+  /// Xoá sạch watchlist tạm của khách sau khi đã gộp lên server hoặc khi đăng xuất,
+  /// đảm bảo tài khoản đăng nhập kế tiếp trên cùng thiết bị không bị lẫn dữ liệu.
+  Future<bool> clearWatchlist() => remove(_kWatchlistIds);
 }
