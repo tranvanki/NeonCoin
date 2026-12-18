@@ -56,7 +56,11 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.byType(SearchWidget), findsOneWidget);
         expect(find.text('Vốn hóa toàn cầu'), findsOneWidget);
-        expect(find.text('Xu thế hôm nay'), findsOneWidget);
+        expect(find.text('Top 3 thịnh hành'), findsOneWidget);
+        expect(find.text(r'$1.75T'), findsNothing);
+        expect(find.text('+1.24%'), findsNothing);
+        expect(find.text(r'$98.7B'), findsNothing);
+        expect(find.text('54.2%'), findsNothing);
       }
     });
   });

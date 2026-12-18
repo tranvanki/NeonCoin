@@ -1,9 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hhmmobile/app/di/service_locator.dart';
 import 'package:hhmmobile/app/router/app_routes.dart';
 import 'package:hhmmobile/app/theme/app_colors.dart';
 import 'package:hhmmobile/app/theme/app_dimens.dart';
+import 'package:hhmmobile/core/network/api_client.dart';
+import 'package:hhmmobile/data/repository/coin_repository.dart';
 
 /// Model gọn cho kết quả từ CoinGecko `/search` hoặc `/search/trending`
 class SearchCoinItem {
@@ -32,12 +35,12 @@ class SearchScreen extends StatefulWidget {
 class _SearchScreenState extends State<SearchScreen> {
   final TextEditingController _controller = TextEditingController();
   Timer? _debounce;
+  ApiCancelToken? _cancelToken;
 
   String _query = '';
   bool _loading = false;
   String? _error;
 
-  // Dữ liệu mẫu khi chưa nối API (sau này thay bằng GET /search/trending & LocalStorage)
   final List<String> _recentQueries = ['BTC', 'ETH', 'SOL'];
   final List<SearchCoinItem> _trending = const [
     SearchCoinItem(
@@ -55,6 +58,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _cancelToken?.cancel('dispose');
     _controller.dispose();
     super.dispose();
   }
@@ -64,6 +68,7 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() => _query = trimmed);
 
     _debounce?.cancel();
+    _cancelToken?.cancel('new_query');
     if (trimmed.isEmpty) {
       setState(() {
         _results = [];
@@ -73,44 +78,57 @@ class _SearchScreenState extends State<SearchScreen> {
       return;
     }
 
-    // Chờ 400ms sau khi ngừng gõ mới gọi API
-    _debounce = Timer(const Duration(milliseconds: 400), () {
+    // Chờ 350ms sau khi ngừng gõ mới gọi API
+    _debounce = Timer(const Duration(milliseconds: 350), () {
       _performSearch(trimmed);
     });
   }
 
   Future<void> _performSearch(String keyword) async {
+    _cancelToken?.cancel('new_search');
+    final token = ApiCancelToken();
+    _cancelToken = token;
+
     setState(() {
       _loading = true;
       _error = null;
     });
 
-    try {
-      // TODO: Thay bằng API thật: sl<MarketRepository>().searchCoins(keyword)
-      // Endpoint CoinGecko: GET /search?query=$keyword
-      await Future.delayed(const Duration(milliseconds: 250));
-      final q = keyword.toLowerCase();
-      final matched = _trending.where((c) {
-        return c.name.toLowerCase().contains(q) ||
-            c.symbol.toLowerCase().contains(q) ||
-            c.id.toLowerCase().contains(q);
-      }).toList()
-        // Ưu tiên coin có rank cao (lọc cảm giác token rác)
-        ..sort((a, b) =>
-            (a.marketCapRank ?? 999999).compareTo(b.marketCapRank ?? 999999));
+    final repo = sl<CoinRepository>();
+    final binanceSymbols = await repo.getBinanceWhitelist(cancelToken: token);
+    final result = await repo.searchCoins(keyword, cancelToken: token);
+    if (!mounted || keyword != _query) return;
 
-      if (!mounted) return;
-      setState(() {
-        _results = matched;
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Không thể tìm kiếm lúc này. Vui lòng thử lại.';
-        _loading = false;
-      });
-    }
+    result.fold(
+      onOk: (coins) {
+        final filtered = CoinRepository.rankAndFilterCoins(
+          source: coins,
+          keyword: keyword,
+          binanceSymbols: binanceSymbols,
+        );
+        setState(() {
+          _results = filtered
+              .map(
+                (c) => SearchCoinItem(
+                  id: c.id,
+                  symbol: c.symbol,
+                  name: c.name,
+                  thumbUrl: c.imageUrl,
+                  marketCapRank: c.marketCapRank,
+                ),
+              )
+              .toList(growable: false);
+          _loading = false;
+        });
+      },
+      onErr: (failure) {
+        if (failure.isCancelled) return;
+        setState(() {
+          _error = failure.message;
+          _loading = false;
+        });
+      },
+    );
   }
 
   void _openCoin(SearchCoinItem coin) {

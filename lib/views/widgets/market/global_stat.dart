@@ -44,11 +44,9 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = context.isDarkMode;
     return AppWidget(
-      color: isDark ? AppColors.surfaceDark : AppColors.surface,
+      color: isDark ? AppColors.cardDark : AppColors.cardLight,
       border: Border.all(
-        color: isDark
-            ? AppColors.neonAqua.withValues(alpha: 0.28)
-            : AppColors.divider,
+        color: isDark ? AppColors.borderDark : AppColors.borderLight,
       ),
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(

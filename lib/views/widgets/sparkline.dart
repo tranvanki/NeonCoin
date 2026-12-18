@@ -27,8 +27,7 @@ class Sparkline extends StatelessWidget {
         size: Size(width, height),
         painter: _SparklinePainter(
           prices: prices,
-          color:
-              isUp ? AppColors.trendUp(isDark) : AppColors.trendDown(isDark),
+          color: isUp ? AppColors.trendUp(isDark) : AppColors.trendDown(isDark),
         ),
       ),
     );

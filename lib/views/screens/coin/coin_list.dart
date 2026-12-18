@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../app/theme/app_colors.dart';
-import '../../app/theme/app_dimens.dart';
-import '../../core/config/app_constants.dart';
-import '../../core/utils/debouncer.dart';
-import '../../core/utils/extensions/context_x.dart';
-import '../../core/utils/formatters.dart';
-import '../../data/model/crypto/token_model.dart';
-import '../../providers/base_view_model.dart';
-import '../../providers/coin_list_provider.dart';
-import '../../providers/watchlist_provider.dart';
-import '../widgets/common/app_widget.dart';
-import '../widgets/state/state_views.dart';
+import '../../../app/theme/app_colors.dart';
+import '../../../app/theme/app_dimens.dart';
+import '../../../core/config/app_constants.dart';
+import '../../../core/utils/debouncer.dart';
+import '../../../core/utils/extensions/context_x.dart';
+import '../../../core/utils/formatters.dart';
+import '../../../data/model/crypto/token_model.dart';
+import '../../../providers/base_view_model.dart';
+import '../../../providers/coin_list_provider.dart';
+import '../../../providers/watchlist_provider.dart';
+import '../../widgets/common/app_widget.dart';
+import '../../widgets/state/state_views.dart';
 
 /// Màn danh sách token CoinGecko.
 ///
@@ -300,7 +300,7 @@ class _TokenTile extends StatelessWidget {
               child: Icon(
                 Icons.account_balance_wallet_outlined,
                 size: AppSizes.iconSm,
-                color: AppColors.textDisabled,
+                color: AppColors.primaryLightDark,
               ),
             ),
           IconButton(
@@ -314,7 +314,7 @@ class _TokenTile extends StatelessWidget {
           if (onTap != null)
             const Icon(
               Icons.chevron_right_rounded,
-              color: AppColors.textDisabled,
+              color: AppColors.error,
             ),
         ],
       ),

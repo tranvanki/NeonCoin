@@ -14,62 +14,65 @@ class AppTheme {
 
   static ThemeData _base(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
-    final activeAccent = isDark ? AppColors.neonAqua : AppColors.primary;
-    final surfaceColor = isDark ? AppColors.surfaceDark : AppColors.surface;
-    final surfaceVariantColor =
-        isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariant;
+    final primaryAccent = isDark ? AppColors.neonAqua : AppColors.neonAquaDark;
+    final onPrimaryColor =
+        isDark ? AppColors.textOnAccent : AppColors.textOnPrimary;
+    final backgroundColor = isDark ? AppColors.bgDark : AppColors.bgLight;
+    final navSurfaceColor =
+        isDark ? AppColors.surfaceDark : AppColors.surfaceLight;
+    final cardColor = isDark ? AppColors.cardDark : AppColors.cardLight;
+    final elevatedColor =
+        isDark ? AppColors.cardDarkElevated : AppColors.surfaceVariantLight;
     final textColor =
-        isDark ? AppColors.textPrimaryDark : AppColors.textPrimary;
+        isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final subTextColor =
-        isDark ? AppColors.textSecondaryDark : AppColors.textSecondary;
-    final dividerColor = isDark ? AppColors.dividerDark : AppColors.divider;
+        isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
+    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
+    final dividerColor = isDark ? AppColors.dividerDark : AppColors.borderLight;
     final errorColor = AppColors.trendDown(isDark);
 
     final colorScheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
+      seedColor: AppColors.neonAqua,
       brightness: brightness,
-      primary: activeAccent,
-      onPrimary: isDark ? AppColors.backgroundDark : AppColors.textOnPrimary,
+      primary: primaryAccent,
+      onPrimary: onPrimaryColor,
       primaryContainer:
           isDark ? AppColors.primaryLightDark : AppColors.primaryLight,
       onPrimaryContainer: textColor,
-      secondary: isDark ? AppColors.accent : AppColors.secondary,
-      onSecondary: isDark ? AppColors.backgroundDark : AppColors.textOnPrimary,
+      secondary: AppColors.neonAquaDark,
+      onSecondary: AppColors.textOnPrimary,
+      tertiary: AppColors.warningGold,
       error: errorColor,
-      surface: surfaceColor,
+      surface: cardColor,
       onSurface: textColor,
       onSurfaceVariant: subTextColor,
-      surfaceContainerHighest: surfaceVariantColor,
-      outline: dividerColor,
+      surfaceContainerHighest: elevatedColor,
+      outline: borderColor,
     );
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor:
-          isDark ? AppColors.backgroundDark : AppColors.background,
+      scaffoldBackgroundColor: backgroundColor,
       dividerColor: dividerColor,
-      // Dùng font hệ thống: tiếng Việt có dấu hiển thị chuẩn trên mọi máy và
-      // không phải gánh thêm dung lượng font. Đổi ở đây nếu brand có font riêng.
       fontFamily: null,
 
-      // Header Cold Neon đồng bộ theo chế độ tối (Cobalt Navy) / sáng (Ice White).
       appBarTheme: AppBarTheme(
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        backgroundColor: surfaceColor,
+        backgroundColor: isDark ? backgroundColor : navSurfaceColor,
         foregroundColor: textColor,
         iconTheme: IconThemeData(color: textColor),
-        actionsIconTheme: IconThemeData(color: activeAccent),
+        actionsIconTheme: IconThemeData(color: textColor),
         shape: Border(bottom: BorderSide(color: dividerColor)),
         systemOverlayStyle:
             isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         titleTextStyle: TextStyle(
           color: textColor,
           fontSize: 18,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
       ),
 
@@ -78,121 +81,121 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.textOnPrimary,
-          disabledBackgroundColor: surfaceVariantColor,
+          backgroundColor: primaryAccent,
+          foregroundColor: onPrimaryColor,
+          disabledBackgroundColor: elevatedColor,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            side: isDark
-                ? BorderSide(color: AppColors.neonAqua.withValues(alpha: 0.45))
-                : BorderSide.none,
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
-          backgroundColor: AppColors.primary,
-          foregroundColor: AppColors.textOnPrimary,
-          disabledBackgroundColor: surfaceVariantColor,
+          backgroundColor: primaryAccent,
+          foregroundColor: onPrimaryColor,
+          disabledBackgroundColor: elevatedColor,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
-            side: isDark
-                ? BorderSide(color: AppColors.neonAqua.withValues(alpha: 0.45))
-                : BorderSide.none,
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
-          foregroundColor: activeAccent,
-          side: BorderSide(color: activeAccent),
+          foregroundColor: primaryAccent,
+          side: BorderSide(color: primaryAccent.withValues(alpha: 0.75)),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
       ),
 
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(foregroundColor: activeAccent),
+        style: TextButton.styleFrom(
+          foregroundColor: primaryAccent,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
 
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isDark ? AppColors.surfaceVariantDark : AppColors.surface,
+        fillColor: elevatedColor,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.md,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          borderSide: BorderSide(color: dividerColor),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: borderColor),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          borderSide: BorderSide(color: dividerColor),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: borderColor),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-          borderSide: BorderSide(color: activeAccent, width: 1.5),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: primaryAccent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+          borderRadius: BorderRadius.circular(AppRadius.md),
           borderSide: BorderSide(color: errorColor),
         ),
-        hintStyle: TextStyle(color: subTextColor, fontSize: 14),
+        hintStyle: TextStyle(
+          color: isDark ? AppColors.textMutedDark : subTextColor,
+          fontSize: 14,
+        ),
       ),
 
       cardTheme: CardThemeData(
         elevation: 0,
         margin: EdgeInsets.zero,
-        color: surfaceColor,
+        color: cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          side: BorderSide(color: dividerColor),
+          side: BorderSide(color: borderColor),
         ),
       ),
 
       chipTheme: ChipThemeData(
-        backgroundColor: surfaceVariantColor,
+        backgroundColor: cardColor,
         selectedColor:
             isDark ? AppColors.primaryLightDark : AppColors.primaryLight,
         secondarySelectedColor:
             isDark ? AppColors.primaryLightDark : AppColors.primaryLight,
-        checkmarkColor: activeAccent,
-        iconTheme: IconThemeData(color: activeAccent, size: 18),
+        checkmarkColor: primaryAccent,
+        iconTheme: IconThemeData(color: primaryAccent, size: 18),
         labelStyle: TextStyle(color: textColor, fontSize: 13),
         secondaryLabelStyle: TextStyle(
-          color: activeAccent,
+          color: primaryAccent,
           fontSize: 13,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
-          side: BorderSide(color: dividerColor),
+          side: BorderSide(color: borderColor),
         ),
       ),
 
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         type: BottomNavigationBarType.fixed,
-        backgroundColor: surfaceColor,
-        selectedItemColor: activeAccent,
+        backgroundColor: navSurfaceColor,
+        selectedItemColor: primaryAccent,
         unselectedItemColor: subTextColor,
         selectedLabelStyle:
             const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
         unselectedLabelStyle: const TextStyle(fontSize: 11),
-        elevation: 8,
+        elevation: 0,
       ),
 
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: surfaceColor,
+        backgroundColor: cardColor,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.lg),
@@ -202,16 +205,16 @@ class AppTheme {
       ),
 
       dialogTheme: DialogThemeData(
-        backgroundColor: surfaceColor,
+        backgroundColor: cardColor,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          side: BorderSide(color: dividerColor),
+          side: BorderSide(color: borderColor),
         ),
       ),
 
       snackBarTheme: SnackBarThemeData(
         backgroundColor:
-            isDark ? AppColors.surfaceVariantDark : AppColors.textPrimary,
+            isDark ? AppColors.cardDarkElevated : AppColors.textPrimaryLight,
         contentTextStyle: const TextStyle(color: AppColors.textOnPrimary),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
@@ -220,17 +223,17 @@ class AppTheme {
       ),
 
       tabBarTheme: TabBarThemeData(
-        labelColor: activeAccent,
+        labelColor: primaryAccent,
         unselectedLabelColor: subTextColor,
-        indicatorColor: activeAccent,
+        indicatorColor: primaryAccent,
         indicatorSize: TabBarIndicatorSize.label,
         dividerColor: Colors.transparent,
       ),
 
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: activeAccent),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: primaryAccent),
 
       dividerTheme: DividerThemeData(
-        color: dividerColor,
+        color: borderColor,
         thickness: 1,
         space: 1,
       ),

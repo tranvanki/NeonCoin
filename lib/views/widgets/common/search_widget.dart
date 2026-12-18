@@ -18,25 +18,15 @@ class SearchWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hintColor =
-        isDark ? AppColors.textSecondaryDark : AppColors.textSecondary;
-    final iconColor = isDark ? AppColors.neonAqua : AppColors.primary;
-    final borderColor =
-        isDark ? AppColors.neonAqua.withValues(alpha: 0.35) : AppColors.divider;
+        isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
+    final borderColor = isDark ? AppColors.borderDark : AppColors.borderLight;
     final borderRadius = BorderRadius.circular(AppRadius.pill);
 
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        color: isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariant,
+        color: isDark ? AppColors.cardDark : AppColors.surfaceVariantLight,
         border: Border.all(color: borderColor),
-        boxShadow: isDark
-            ? [
-                BoxShadow(
-                  color: AppColors.neonAqua.withValues(alpha: 0.10),
-                  blurRadius: 12,
-                ),
-              ]
-            : null,
       ),
       child: Material(
         color: Colors.transparent,
@@ -55,7 +45,7 @@ class SearchWidget extends StatelessWidget {
                   Icon(
                     icon,
                     size: 20,
-                    color: iconColor,
+                    color: hintColor,
                   ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
