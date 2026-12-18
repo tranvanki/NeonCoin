@@ -20,8 +20,8 @@ class SplashScreen extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [
-              Color(0xFF0A1C3A),
-              AppColors.backgroundDark,
+              Color(0xFF101C30),
+              AppColors.bgDark,
             ],
           ),
         ),
@@ -36,12 +36,12 @@ class SplashScreen extends StatelessWidget {
                   color: AppColors.primaryLightDark,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: AppColors.neonAqua.withValues(alpha: 0.55),
+                    color: AppColors.neonAqua.withValues(alpha: 0.65),
                     width: 1.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.neonAqua.withValues(alpha: 0.25),
+                      color: AppColors.neonAqua.withValues(alpha: 0.28),
                       blurRadius: 24,
                     ),
                   ],

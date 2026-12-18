@@ -89,9 +89,9 @@ class _CoinDetailState extends State<CoinDetailScreen> {
                           foregroundColor: AppColors.textOnPrimary,
                           side: BorderSide.none,
                         ),
-                        // Đẩy sang màn hình Bán coin kèm dữ liệu coin hiện tại.
+                        // Đẩy sang màn hình Giao dịch ở chế độ Bán.
                         onPressed: () => context.push(
-                          AppRoutes.coinSellPath(coin!.id),
+                          AppRoutes.coinSellPath(coin.id, side: 'sell'),
                           extra: coin,
                         ),
                         child: const Text('Sell'),
@@ -105,7 +105,11 @@ class _CoinDetailState extends State<CoinDetailScreen> {
                           foregroundColor: AppColors.textOnPrimary,
                           side: BorderSide.none,
                         ),
-                        onPressed: () => context.push(AppRoutes.account),
+                        // Đẩy sang màn hình Giao dịch ở chế độ Mua.
+                        onPressed: () => context.push(
+                          AppRoutes.coinSellPath(coin.id, side: 'buy'),
+                          extra: coin,
+                        ),
                         child: const Text('Buy'),
                       ),
                     )

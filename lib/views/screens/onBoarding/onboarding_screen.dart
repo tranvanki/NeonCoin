@@ -116,7 +116,7 @@ class _FeatureRow extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       children: [
-        Icon(icon, color: isDark ? AppColors.neonAqua : AppColors.primary),
+        Icon(icon, color: isDark ? AppColors.neonAqua : AppColors.primaryDark),
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Text(text, style: Theme.of(context).textTheme.bodyLarge),

@@ -3,42 +3,43 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hhmmobile/app/theme/app_theme.dart';
 import 'package:hhmmobile/core/network/api_client.dart';
 import 'package:hhmmobile/core/result/result.dart';
-import 'package:hhmmobile/data/repository/binance_trade_repository.dart';
+import 'package:hhmmobile/data/repository/trade_repository.dart';
 import 'package:hhmmobile/providers/sell_coin_provider.dart';
 import 'package:hhmmobile/views/screens/coin/sell_coin_screen.dart';
 import 'package:provider/provider.dart';
 
 import '../../support/fake_market_repository.dart';
 
-class _FakeBinanceTradeRepository extends Fake
-    implements BinanceTradeRepository {
-  _FakeBinanceTradeRepository({this.balance = 2.0});
+class _FakeTradeRepository extends Fake implements TradeRepository {
+  _FakeTradeRepository({this.coinBalance = 2.0, this.usdtBalance = 1000.0});
 
-  double balance;
+  double coinBalance;
+  double usdtBalance;
 
   @override
   Future<Result<double>> getAvailableBalance(
     String asset, {
     ApiCancelToken? cancelToken,
   }) async =>
-      Ok(balance);
+      Ok(asset.toUpperCase() == 'USDT' ? usdtBalance : coinBalance);
 }
 
 void main() {
-  group('SellCoinScreen', () {
-    late _FakeBinanceTradeRepository tradeRepo;
+  group('SellCoinScreen (Unified Buy & Sell Spot Testnet)', () {
+    late _FakeTradeRepository tradeRepo;
     late SellCoinProvider provider;
 
     setUp(() {
-      tradeRepo = _FakeBinanceTradeRepository(balance: 2.0);
+      tradeRepo = _FakeTradeRepository(coinBalance: 2.0, usdtBalance: 1000.0);
       provider = SellCoinProvider(repository: tradeRepo);
       addTearDown(provider.dispose);
     });
 
-    Future<void> pumpSellScreen(
+    Future<void> pumpTradeScreen(
       WidgetTester tester, {
       double width = 390,
       double textScale = 1.0,
+      TradeSide initialSide = TradeSide.sell,
     }) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = Size(width, 844);
@@ -56,7 +57,7 @@ void main() {
                   .copyWith(textScaler: TextScaler.linear(textScale)),
               child: child!,
             ),
-            home: SellCoinScreen(coin: btc),
+            home: SellCoinScreen(coin: btc, initialSide: initialSide),
           ),
         ),
       );
@@ -65,9 +66,9 @@ void main() {
     }
 
     testWidgets(
-        'renders header, Buy/Sell switcher, percentage pills on one row, and updates fee/net summary',
+        'renders Sell mode, switches to Buy Market/Limit mode, and updates summary',
         (tester) async {
-      await pumpSellScreen(tester);
+      await pumpTradeScreen(tester);
 
       expect(find.text('BTC/USDT'), findsOneWidget);
       expect(find.text(r'$47,829.00'), findsOneWidget);
@@ -82,7 +83,6 @@ void main() {
       expect(find.text('Ước tính nhận về'), findsOneWidget);
       expect(find.text('Bán BTC'), findsOneWidget);
 
-      // Verify all 4 percentage pills align on a single horizontal row at 36px height.
       final y25 = tester.getTopLeft(find.text('25%')).dy;
       final y50 = tester.getTopLeft(find.text('50%')).dy;
       final y75 = tester.getTopLeft(find.text('75%')).dy;
@@ -103,15 +103,33 @@ void main() {
       await tester.tap(find.text('Đặt giá (Limit)'));
       await tester.pump();
       expect(find.text('Giá đặt bán'), findsOneWidget);
+
+      // Switching to Buy mode loads USDT balance and shows "Giá đặt mua" & "Mua BTC".
+      await tester.tap(find.text('Mua'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Giá đặt mua'), findsOneWidget);
+      expect(find.text('Số lượng mua'), findsOneWidget);
+      expect(find.text('Mua BTC'), findsOneWidget);
+
+      // Switching Buy back to Market mode uses quoteOrderQty ("Số tiền mua" in USDT).
+      await tester.tap(find.text('Giá thị trường (Market)'));
+      await tester.pump();
+      expect(find.text('Số tiền mua'), findsOneWidget);
     });
 
     testWidgets(
-        'does not overflow on narrow 320px screen at 1.3x text scale in Market and Limit modes',
+        'does not overflow on narrow 320px screen at 1.3x text scale in Sell and Buy modes',
         (tester) async {
-      await pumpSellScreen(tester, width: 320, textScale: 1.3);
+      await pumpTradeScreen(tester, width: 320, textScale: 1.3);
       expect(tester.takeException(), isNull);
 
       await tester.tap(find.text('Đặt giá (Limit)'));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Mua'));
+      await tester.pump();
       await tester.pump();
       expect(tester.takeException(), isNull);
     });

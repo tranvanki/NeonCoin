@@ -35,9 +35,7 @@ class MainShell extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(
             top: BorderSide(
-              color: isDark
-                  ? AppColors.neonAqua.withValues(alpha: 0.25)
-                  : AppColors.divider,
+              color: isDark ? AppColors.dividerDark : AppColors.divider,
             ),
           ),
         ),
@@ -59,16 +57,16 @@ class MainShell extends StatelessWidget {
               label: 'Theo dõi',
             ),
 
-            // 3. Tổng quan thị trường (Dùng icon biểu đồ tài chính thay vì giỏ hàng)
             BottomNavigationBarItem(
-              icon: Icon(Icons.show_chart_outlined),
-              activeIcon: Icon(Icons.insights_rounded),
-              label: 'Chart Thị trường',
+              icon: Icon(Icons.candlestick_chart_outlined),
+              activeIcon: Icon(Icons.candlestick_chart_rounded),
+              label: 'Thị trường',
             ),
+            // 4.User profile
             BottomNavigationBarItem(
-              icon: Icon(Icons.four_g_plus_mobiledata),
-              activeIcon: Icon(Icons.public_rounded),
-              label: 'Chỉ số toàn cầu',
+              icon: Icon(Icons.person_outline_rounded),
+              activeIcon: Icon(Icons.person_rounded),
+              label: 'Tài khoản',
             ),
           ],
         ),

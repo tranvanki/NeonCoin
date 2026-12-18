@@ -3,14 +3,16 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../app/router/app_routes.dart';
 import '../../../core/utils/extensions/context_x.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/model/crypto/coin_market.dart';
-import '../../../data/repository/binance_trade_repository.dart';
+import '../../../data/repository/trade_repository.dart';
+import '../../../providers/auth_provider.dart';
 import '../../../providers/sell_coin_provider.dart';
 import '../../widgets/coin_logo.dart';
 
-/// Bảng màu Elevated Dark Slate chuyên biệt cho màn hình Đặt lệnh giao dịch.
+/// Bảng màu Elevated Dark Slate cho màn hình Đặt lệnh Mua/Bán Spot Testnet.
 class _TradePalette {
   const _TradePalette._();
 
@@ -21,7 +23,9 @@ class _TradePalette {
   static const Color badgeFill = Color(0xFF222D42);
   static const Color badgeBorder = Color(0xFF31405C);
   static const Color cyanAccent = Color(0xFF00D2FF);
+  static const Color buyGreen = Color(0xFF0ECB81);
   static const Color sellRed = Color(0xFFF6465D);
+  static const Color warningAmber = Color(0xFFF59E0B);
   static const Color textPrimary = Color(0xFFF8FAFC);
   static const Color textSecondary = Color(0xFF94A3B8);
   static const Color textMuted = Color(0xFF64748B);
@@ -29,10 +33,16 @@ class _TradePalette {
   static const List<FontFeature> tabular = [FontFeature.tabularFigures()];
 }
 
-/// Màn hình đặt lệnh Bán coin sang USDT qua Binance API (phong cách Fintech hiện đại).
+/// Màn hình đặt lệnh Mua & Bán coin sang USDT qua NeonCoin Server -> Binance Spot Testnet.
 class SellCoinScreen extends StatefulWidget {
-  const SellCoinScreen({super.key, required this.coin});
+  const SellCoinScreen({
+    super.key,
+    required this.coin,
+    this.initialSide = TradeSide.sell,
+  });
+
   final CoinMarketModel coin;
+  final TradeSide initialSide;
 
   @override
   State<SellCoinScreen> createState() => _SellCoinScreenState();
@@ -59,8 +69,12 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
     _priceFocus.addListener(_onFocusChange);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<SellCoinProvider>().loadBalance(widget.coin.symbol);
+      if (!mounted) return;
+      final vm = context.read<SellCoinProvider>();
+      if (vm.side != widget.initialSide) {
+        vm.setSide(widget.initialSide, coinSymbol: widget.coin.symbol);
+      } else {
+        vm.loadBalance(widget.coin.symbol);
       }
     });
   }
@@ -82,53 +96,106 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
     super.dispose();
   }
 
-  /// Định dạng số dư coin gọn gàng (ví dụ `0.0` khi bằng 0, tối đa 6 chữ số thập phân).
   String _formatBalance(double balance) {
     if (balance <= 0) return '0.0';
     return balance.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
   }
 
-  /// Điền nhanh số lượng theo % số dư khả dụng (25%, 50%, 75%, 100% / Tối đa).
-  void _applyPercent(double percent, double available) {
+  String _formatCoinQty(double qty) {
+    if (qty <= 0) return '0';
+    return qty.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  /// Điền nhanh số lượng theo % số dư khả dụng (25%, 50%, 75%, 100%).
+  void _applyPercent(
+    double percent,
+    SellCoinProvider viewModel,
+    double? limitPrice,
+  ) {
+    final available = viewModel.availableBalance;
     setState(() {
       _selectedPercent = percent;
-      if (available > 0) {
-        final amount = available * percent;
+      viewModel.invalidateDraftKey();
+      if (available <= 0) return;
+
+      if (viewModel.side == TradeSide.buy &&
+          viewModel.orderType == SellOrderType.market) {
+        // Market Buy: ô chính nhập số tiền USDT (quoteOrderQty).
+        final quoteAmount = available * percent;
         _qtyController.text =
-            amount.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+            quoteAmount.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
+      } else if (viewModel.side == TradeSide.buy &&
+          viewModel.orderType == SellOrderType.limit) {
+        // Limit Buy: ô chính nhập số lượng coin mua được bằng % USDT khả dụng.
+        final price = limitPrice ?? widget.coin.currentPrice ?? 0;
+        if (price > 0) {
+          final buyQty = (available * percent) / price;
+          _qtyController.text =
+              buyQty.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+        }
+      } else {
+        // Sell Market / Sell Limit: ô chính nhập % số dư coin hiện có.
+        final sellQty = available * percent;
+        _qtyController.text =
+            sellQty.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
       }
     });
   }
 
-  /// Hiện hộp thoại xác nhận chống bấm nhầm -> gọi API đặt lệnh bán.
-  Future<void> _onSellPressed(SellCoinProvider viewModel) async {
+  void _switchSide(SellCoinProvider viewModel, TradeSide nextSide) {
+    if (viewModel.side == nextSide) return;
+    setState(() {
+      _selectedPercent = null;
+      _qtyController.clear();
+    });
+    viewModel.setSide(nextSide, coinSymbol: widget.coin.symbol);
+  }
+
+  Future<void> _onSubmitPressed(SellCoinProvider viewModel) async {
     context.unfocus();
+
+    // Nếu chạy trong cây ứng dụng đầy đủ có AuthProvider, bắt buộc đăng nhập OIDC trước khi giao dịch.
+    final auth = Provider.of<AuthProvider?>(context, listen: false);
+    if (auth != null && !auth.isAuthenticated) {
+      final goLogin = await context.confirm(
+        title: 'Cần đăng nhập tài khoản',
+        message:
+            'Giao dịch Binance Spot Testnet đi qua NeonCoin Server và yêu cầu đăng nhập OIDC (Keycloak).',
+        confirmLabel: 'Mở trang Tài khoản',
+      );
+      if (goLogin && mounted) {
+        await context.push(AppRoutes.account);
+        if (mounted && auth.isAuthenticated) {
+          await viewModel.loadBalance(widget.coin.symbol);
+        }
+      }
+      return;
+    }
+
     final symbol = widget.coin.symbol.toUpperCase();
-    final qty = double.tryParse(_qtyController.text.replaceAll(',', '.')) ?? 0;
-    final limitPrice =
-        double.tryParse(_priceController.text.replaceAll(',', '.'));
-    final grossUsdt = viewModel.estimateUsdt(
-      quantity: qty,
-      coin: widget.coin,
-      limitPrice: limitPrice,
-    );
-    final netUsdt = (grossUsdt * (1 - _feeRate)).clamp(0.0, double.infinity);
+    final isBuy = viewModel.side == TradeSide.buy;
+    final isMarketBuy = isBuy && viewModel.orderType == SellOrderType.market;
+    final rawInput = _qtyController.text.trim();
+    final parsedInput =
+        double.tryParse(rawInput.replaceAll(',', '.')) ?? 0;
+
+    final actionVerb = isBuy ? 'Mua' : 'Bán';
+    final summaryLine = isMarketBuy
+        ? 'Chi ${Formatters.usd(parsedInput)} mua $symbol (MARKET)'
+        : '$actionVerb $rawInput $symbol (${viewModel.orderType.apiValue})';
 
     final confirmed = await context.confirm(
-      title: 'Xác nhận bán $symbol',
-      message:
-          'Bán ${_qtyController.text.trim()} $symbol (${viewModel.orderType.apiValue})\n'
-          'Ước tính nhận về: ${Formatters.usd(netUsdt)}',
-      confirmLabel: 'Xác nhận bán',
-      isDestructive: true,
+      title: 'Xác nhận ${actionVerb.toLowerCase()} $symbol',
+      message: '$summaryLine\nMôi trường: Binance Spot Testnet',
+      confirmLabel: 'Xác nhận ${actionVerb.toLowerCase()}',
+      isDestructive: !isBuy,
     );
     if (!confirmed || !mounted) return;
 
-    final ok = await viewModel.submitSell(
+    final ok = await viewModel.submitOrder(
       coin: widget.coin,
-      quantityText: _qtyController.text,
+      primaryAmountText: _qtyController.text,
       limitPriceText: _priceController.text,
-      isTestOrder: false,
     );
     if (!mounted) return;
     if (!ok) {
@@ -137,8 +204,9 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
       return;
     }
     final order = viewModel.lastOrder;
+    final displayId = order?.exchangeOrderId?.toString() ?? order?.id ?? '';
     context.showSuccess(
-      'Đặt lệnh bán thành công (#${order?.orderId ?? ''}) — ${order?.status ?? ''}',
+      'Đặt lệnh ${actionVerb.toLowerCase()} thành công (#$displayId) — ${order?.status ?? ''}',
     );
     context.pop(order);
   }
@@ -146,21 +214,45 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<SellCoinProvider>();
+    final auth = Provider.of<AuthProvider?>(context);
     final symbol = widget.coin.symbol.toUpperCase();
-    final qty = double.tryParse(_qtyController.text.replaceAll(',', '.')) ?? 0;
+    final isBuy = viewModel.side == TradeSide.buy;
+    final isMarketBuy = isBuy && viewModel.orderType == SellOrderType.market;
+
+    final inputVal =
+        double.tryParse(_qtyController.text.replaceAll(',', '.')) ?? 0;
     final limitPrice =
         double.tryParse(_priceController.text.replaceAll(',', '.'));
 
     final unitPrice = viewModel.orderType == SellOrderType.limit
         ? (limitPrice ?? 0.0)
         : (widget.coin.currentPrice ?? 0.0);
-    final grossUsdt = viewModel.estimateUsdt(
-      quantity: qty,
-      coin: widget.coin,
-      limitPrice: limitPrice,
-    );
+
+    final grossUsdt = isMarketBuy
+        ? inputVal
+        : viewModel.estimateUsdt(
+            quantity: inputVal,
+            coin: widget.coin,
+            limitPrice: limitPrice,
+          );
     final feeUsdt = grossUsdt * _feeRate;
-    final netUsdt = (grossUsdt - feeUsdt).clamp(0.0, double.infinity);
+
+    final String estimatedReceiveText;
+    if (isBuy) {
+      final grossCoin = unitPrice > 0
+          ? (isMarketBuy ? (inputVal / unitPrice) : inputVal)
+          : 0.0;
+      final netCoin = (grossCoin * (1 - _feeRate)).clamp(0.0, double.infinity);
+      estimatedReceiveText = '${_formatCoinQty(netCoin)} $symbol';
+    } else {
+      final netUsdt = (grossUsdt - feeUsdt).clamp(0.0, double.infinity);
+      estimatedReceiveText = Formatters.usd(netUsdt);
+    }
+
+    final balanceAsset = viewModel.balanceAssetFor(symbol);
+    final inputLabel = isMarketBuy
+        ? 'Số tiền mua'
+        : (isBuy ? 'Số lượng mua' : 'Số lượng bán');
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -176,59 +268,72 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Thanh chuyển Mua / Bán (Bán đang chọn nổi bật màu đỏ coral).
+                if (auth != null && !auth.isAuthenticated) ...[
+                  _AuthNoticeBanner(
+                    onTapLogin: () => context.push(AppRoutes.account),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                if (viewModel.reconcileRequired) ...[
+                  _ReconcileWarningBanner(
+                    onOpenOrders: () => context.push(AppRoutes.orders),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+
+                // 1. Thanh chuyển Mua / Bán song phương.
                 _BuySellSwitcher(
-                  onBuyTap: () {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Chế độ Mua $symbol/USDT sẽ sớm ra mắt.',
-                          ),
-                        ),
-                      );
-                  },
+                  selectedSide: viewModel.side,
+                  onBuyTap: () => _switchSide(viewModel, TradeSide.buy),
+                  onSellTap: () => _switchSide(viewModel, TradeSide.sell),
                 ),
                 const SizedBox(height: 20),
 
                 // 2. Thanh tab gạch chân chọn Loại lệnh (Market / Limit).
                 _OrderTypeTabs(
                   selected: viewModel.orderType,
-                  onChanged: viewModel.setOrderType,
+                  onChanged: (nextType) {
+                    setState(() => _selectedPercent = null);
+                    viewModel.setOrderType(nextType);
+                  },
                 ),
                 const SizedBox(height: 20),
 
                 // 3. Ô nhập giá đặt (chỉ hiển thị khi chọn lệnh Limit).
                 if (viewModel.orderType == SellOrderType.limit) ...[
                   _LimitPriceInputCard(
+                    label: isBuy ? 'Giá đặt mua' : 'Giá đặt bán',
                     controller: _priceController,
                     focusNode: _priceFocus,
-                    onChanged: (_) => setState(() {}),
+                    onChanged: (_) {
+                      viewModel.invalidateDraftKey();
+                      setState(() {});
+                    },
                   ),
                   const SizedBox(height: 18),
                 ],
 
-                // 4. Dòng "Số dư khả dụng" tách riêng phía trên bên phải + nút "Tối đa".
+                // 4. Dòng "Số dư khả dụng" (`USDT` khi Mua, `BTC` khi Bán) + nút "Tối đa".
                 _BalanceHeaderRow(
-                  symbol: symbol,
+                  symbol: balanceAsset,
                   balanceText: _formatBalance(viewModel.availableBalance),
                   isLoading: viewModel.loadingBalance,
-                  onMaxTap: () =>
-                      _applyPercent(1.0, viewModel.availableBalance),
+                  onMaxTap: () => _applyPercent(1.0, viewModel, limitPrice),
                 ),
                 const SizedBox(height: 8),
 
-                // 5. Hộp nhập "Số lượng bán" cỡ lớn kèm huy hiệu ticker bên phải.
+                // 5. Hộp nhập lượng giao dịch.
                 _QuantityInputCard(
+                  label: inputLabel,
                   controller: _qtyController,
                   focusNode: _qtyFocus,
-                  symbol: symbol,
-                  imageUrl: widget.coin.image,
+                  symbol: isMarketBuy ? 'USDT' : symbol,
+                  imageUrl: isMarketBuy ? null : widget.coin.image,
                   onChanged: (_) {
                     if (_selectedPercent != null) {
                       _selectedPercent = null;
                     }
+                    viewModel.invalidateDraftKey();
                     setState(() {});
                   },
                 ),
@@ -237,27 +342,26 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
                 // 6. Thanh 4 nút pill chọn nhanh phần trăm (25% · 50% · 75% · 100%) trên 1 hàng.
                 _PercentagePillBar(
                   selectedPercent: _selectedPercent,
-                  onSelect: (pct) =>
-                      _applyPercent(pct, viewModel.availableBalance),
+                  onSelect: (pct) => _applyPercent(pct, viewModel, limitPrice),
                 ),
                 const SizedBox(height: 22),
 
-                // 7. Thẻ chi tiết đơn bán: Giá ước tính, Phí 0.1%, Ước tính nhận về.
+                // 7. Thẻ chi tiết đơn: Giá ước tính, Phí 0.1%, Ước tính nhận về.
                 _OrderSummaryCard(
                   symbol: symbol,
                   unitPrice: unitPrice,
                   feeUsdt: feeUsdt,
-                  netUsdt: netUsdt,
+                  receiveValueText: estimatedReceiveText,
                 ),
               ],
             ),
           ),
         ),
-        // 8. Nút CTA "Bán BTC" ghim vùng ngón cái dưới đáy kèm đổ bóng đỏ tinh tế.
-        bottomNavigationBar: _StickySellCta(
+        bottomNavigationBar: _StickyTradeCta(
+          side: viewModel.side,
           symbol: symbol,
           isLoading: viewModel.isBusy,
-          onPressed: () => _onSellPressed(viewModel),
+          onPressed: () => _onSubmitPressed(viewModel),
         ),
       ),
     );
@@ -307,7 +411,6 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
               ),
             ),
             const Spacer(),
-            // Huy hiệu giá trực tiếp ngay trên thanh tiêu đề để tiết kiệm chiều dọc.
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -346,14 +449,103 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
   }
 }
 
-/// Thanh chuyển đổi Mua / Bán ở đầu màn hình (Bán đang active màu đỏ #F6465D).
-class _BuySellSwitcher extends StatelessWidget {
-  const _BuySellSwitcher({required this.onBuyTap});
+class _AuthNoticeBanner extends StatelessWidget {
+  const _AuthNoticeBanner({required this.onTapLogin});
 
-  final VoidCallback onBuyTap;
+  final VoidCallback onTapLogin;
 
   @override
   Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: _TradePalette.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _TradePalette.cyanAccent.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.lock_outline_rounded,
+            size: 18,
+            color: _TradePalette.cyanAccent,
+          ),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Text(
+              'Đăng nhập Keycloak để tải Ví Demo & gửi lệnh Testnet.',
+              style: TextStyle(
+                color: _TradePalette.textPrimary,
+                fontSize: 12.5,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onTapLogin,
+            child: const Text('Đăng nhập'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReconcileWarningBanner extends StatelessWidget {
+  const _ReconcileWarningBanner({required this.onOpenOrders});
+
+  final VoidCallback onOpenOrders;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: _TradePalette.warningAmber.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _TradePalette.warningAmber.withValues(alpha: 0.6),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Lệnh trước bị quá hạn phản hồi (UNKNOWN). Hãy đối chiếu trong Lịch sử lệnh hoặc gửi lại để server kiểm tra an toàn, không tạo lệnh trùng.',
+            style: TextStyle(
+              color: _TradePalette.textPrimary,
+              fontSize: 12.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: onOpenOrders,
+              child: const Text('Đối chiếu Lịch sử lệnh'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BuySellSwitcher extends StatelessWidget {
+  const _BuySellSwitcher({
+    required this.selectedSide,
+    required this.onBuyTap,
+    required this.onSellTap,
+  });
+
+  final TradeSide selectedSide;
+  final VoidCallback onBuyTap;
+  final VoidCallback onSellTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final isBuy = selectedSide == TradeSide.buy;
     return Container(
       height: 44,
       padding: const EdgeInsets.all(4),
@@ -365,52 +557,20 @@ class _BuySellSwitcher extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: onBuyTap,
-                borderRadius: BorderRadius.circular(9),
-                child: const Center(
-                  child: Text(
-                    'Mua',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: _TradePalette.textSecondary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
+            child: _SwitcherButton(
+              label: 'Mua',
+              isActive: isBuy,
+              activeColor: _TradePalette.buyGreen,
+              onTap: onBuyTap,
             ),
           ),
           const SizedBox(width: 4),
           Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: _TradePalette.sellRed,
-                borderRadius: BorderRadius.circular(9),
-                boxShadow: [
-                  BoxShadow(
-                    color: _TradePalette.sellRed.withValues(alpha: 0.28),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
-              ),
-              child: const Center(
-                child: Text(
-                  'Bán',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+            child: _SwitcherButton(
+              label: 'Bán',
+              isActive: !isBuy,
+              activeColor: _TradePalette.sellRed,
+              onTap: onSellTap,
             ),
           ),
         ],
@@ -419,7 +579,71 @@ class _BuySellSwitcher extends StatelessWidget {
   }
 }
 
-/// Thanh chọn Loại lệnh kiểu gạch chân hiện đại (thay cho SegmentedButton có dấu tick).
+class _SwitcherButton extends StatelessWidget {
+  const _SwitcherButton({
+    required this.label,
+    required this.isActive,
+    required this.activeColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isActive;
+  final Color activeColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (isActive) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: activeColor,
+          borderRadius: BorderRadius.circular(9),
+          boxShadow: [
+            BoxShadow(
+              color: activeColor.withValues(alpha: 0.28),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(9),
+        child: Center(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: _TradePalette.textSecondary,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _OrderTypeTabs extends StatelessWidget {
   const _OrderTypeTabs({
     required this.selected,
@@ -513,14 +737,15 @@ class _OrderTypeTabItem extends StatelessWidget {
   }
 }
 
-/// Thẻ nhập giá đặt khi chọn chế độ Limit.
 class _LimitPriceInputCard extends StatelessWidget {
   const _LimitPriceInputCard({
+    required this.label,
     required this.controller,
     required this.focusNode,
     required this.onChanged,
   });
 
+  final String label;
   final TextEditingController controller;
   final FocusNode focusNode;
   final ValueChanged<String> onChanged;
@@ -542,9 +767,9 @@ class _LimitPriceInputCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Giá đặt bán',
-            style: TextStyle(
+          Text(
+            label,
+            style: const TextStyle(
               color: _TradePalette.textSecondary,
               fontSize: 13,
               fontWeight: FontWeight.w500,
@@ -607,7 +832,6 @@ class _LimitPriceInputCard extends StatelessWidget {
   }
 }
 
-/// Dòng "Số dư khả dụng: 0.0 BTC" căn phải phía trên ô nhập, kèm nút "Tối đa".
 class _BalanceHeaderRow extends StatelessWidget {
   const _BalanceHeaderRow({
     required this.symbol,
@@ -684,20 +908,21 @@ class _BalanceHeaderRow extends StatelessWidget {
   }
 }
 
-/// Hộp nhập "Số lượng bán" cỡ lớn với nhãn góc trên trái và huy hiệu ticker bên phải.
 class _QuantityInputCard extends StatelessWidget {
   const _QuantityInputCard({
+    required this.label,
     required this.controller,
     required this.focusNode,
     required this.symbol,
-    required this.imageUrl,
+    this.imageUrl,
     required this.onChanged,
   });
 
+  final String label;
   final TextEditingController controller;
   final FocusNode focusNode;
   final String symbol;
-  final String imageUrl;
+  final String? imageUrl;
   final ValueChanged<String> onChanged;
 
   @override
@@ -728,9 +953,9 @@ class _QuantityInputCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Số lượng bán',
-              style: TextStyle(
+            Text(
+              label,
+              style: const TextStyle(
                 color: _TradePalette.textSecondary,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
@@ -781,8 +1006,10 @@ class _QuantityInputCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CoinLogo(imageUrl: imageUrl, symbol: symbol, size: 18),
-                      const SizedBox(width: 6),
+                      if (imageUrl != null && imageUrl!.isNotEmpty) ...[
+                        CoinLogo(imageUrl: imageUrl!, symbol: symbol, size: 18),
+                        const SizedBox(width: 6),
+                      ],
                       Text(
                         symbol,
                         style: const TextStyle(
@@ -803,7 +1030,6 @@ class _QuantityInputCard extends StatelessWidget {
   }
 }
 
-/// Thanh pill chọn nhanh 25% · 50% · 75% · 100% trên một hàng ngang (cao 36px, nền #1E283D).
 class _PercentagePillBar extends StatelessWidget {
   const _PercentagePillBar({
     required this.selectedPercent,
@@ -893,19 +1119,18 @@ class _PercentagePill extends StatelessWidget {
   }
 }
 
-/// Thẻ tóm tắt chi tiết lệnh bán: Giá ước tính, Phí giao dịch (0.1%), Ước tính nhận về.
 class _OrderSummaryCard extends StatelessWidget {
   const _OrderSummaryCard({
     required this.symbol,
     required this.unitPrice,
     required this.feeUsdt,
-    required this.netUsdt,
+    required this.receiveValueText,
   });
 
   final String symbol;
   final double unitPrice;
   final double feeUsdt;
-  final double netUsdt;
+  final String receiveValueText;
 
   @override
   Widget build(BuildContext context) {
@@ -953,7 +1178,7 @@ class _OrderSummaryCard extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
                   child: Text(
-                    Formatters.usd(netUsdt),
+                    receiveValueText,
                     style: const TextStyle(
                       color: _TradePalette.textPrimary,
                       fontSize: 19,
@@ -1012,20 +1237,25 @@ class _SummaryRow extends StatelessWidget {
   }
 }
 
-/// Nút CTA "Bán BTC" ghim cố định ở đáy màn hình kèm hiệu ứng đổ bóng coral-red.
-class _StickySellCta extends StatelessWidget {
-  const _StickySellCta({
+class _StickyTradeCta extends StatelessWidget {
+  const _StickyTradeCta({
+    required this.side,
     required this.symbol,
     required this.isLoading,
     required this.onPressed,
   });
 
+  final TradeSide side;
   final String symbol;
   final bool isLoading;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
+    final isBuy = side == TradeSide.buy;
+    final ctaColor = isBuy ? _TradePalette.buyGreen : _TradePalette.sellRed;
+    final label = isBuy ? 'Mua $symbol' : 'Bán $symbol';
+
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: _TradePalette.background,
@@ -1042,7 +1272,7 @@ class _StickySellCta extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               boxShadow: [
                 BoxShadow(
-                  color: _TradePalette.sellRed.withValues(alpha: 0.30),
+                  color: ctaColor.withValues(alpha: 0.30),
                   blurRadius: 18,
                   offset: const Offset(0, 6),
                 ),
@@ -1054,10 +1284,9 @@ class _StickySellCta extends StatelessWidget {
               child: ElevatedButton(
                 onPressed: isLoading ? null : onPressed,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _TradePalette.sellRed,
+                  backgroundColor: ctaColor,
                   foregroundColor: Colors.white,
-                  disabledBackgroundColor:
-                      _TradePalette.sellRed.withValues(alpha: 0.5),
+                  disabledBackgroundColor: ctaColor.withValues(alpha: 0.5),
                   elevation: 0,
                   side: BorderSide.none,
                   shape: RoundedRectangleBorder(
@@ -1077,7 +1306,7 @@ class _StickySellCta extends StatelessWidget {
                           color: Colors.white,
                         ),
                       )
-                    : Text('Bán $symbol'),
+                    : Text(label),
               ),
             ),
           ),

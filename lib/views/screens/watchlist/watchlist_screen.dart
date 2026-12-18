@@ -25,6 +25,8 @@ class WatchlistScreen extends StatefulWidget {
 
 class _WatchlistScreenState extends State<WatchlistScreen> {
   final Set<String> _selectedIds = {};
+  VoidCallback? onTap;
+  bool _isFavourite = false;
   @override
   void initState() {
     super.initState();
@@ -183,6 +185,9 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
   }
 }
 
+///CustomScrollView:
+///scrollDirection: horizontal;
+///
 /// Một thẻ watchlist: logo, mã, hạng, vốn hóa, giá và nút bỏ theo dõi.
 class _WatchlistCoinTile extends StatelessWidget {
   const _WatchlistCoinTile({required this.coin, required this.onRemove});
@@ -231,6 +236,9 @@ class _WatchlistCoinTile extends StatelessWidget {
                 // Logo hình tròn của coin
                 _CoinAvatar(coin: coin),
                 const SizedBox(width: AppSpacing.md),
+
+                const SizedBox(width: AppSpacing.md),
+
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -311,6 +319,8 @@ class _CoinAvatar extends StatelessWidget {
       ),
     );
   }
+  //pinmg and scope the server then strictly the priviledge rule set, IIS nemesis
+  //
 
   Widget _fallback(BuildContext context) => CircleAvatar(
         radius: 20,
