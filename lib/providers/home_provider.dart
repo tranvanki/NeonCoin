@@ -200,8 +200,7 @@ class HomeProvider extends BaseViewModel {
         changePercent: ticker.priceChangePercent,
       ),
     };
-    _setRealtime(true);
-    safeNotify();
+    if (!_setRealtime(true)) safeNotify();
   }
 
   ///for(int i = 0; i< 10, i++)
@@ -220,10 +219,11 @@ class HomeProvider extends BaseViewModel {
     );
   }
 
-  void _setRealtime(bool value) {
-    if (_isRealtime == value) return;
+  bool _setRealtime(bool value) {
+    if (_isRealtime == value) return false;
     _isRealtime = value;
     safeNotify();
+    return true;
   }
 
   void stopRealtime() {

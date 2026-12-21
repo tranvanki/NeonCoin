@@ -108,7 +108,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
         ],
       ),
       body: SafeArea(
-        bottom: false,
+        bottom: true,
         child: switch (viewModel.state) {
           ViewState.idle ||
           ViewState.loading =>
@@ -155,7 +155,7 @@ class _WatchlistScreenState extends State<WatchlistScreen> {
             AppSpacing.screenPadding,
             AppSpacing.sm,
             AppSpacing.screenPadding,
-            AppSpacing.md,
+            AppSpacing.sm,
           ),
           child: Text('${coins.length} coin đang theo dõi'),
         ),

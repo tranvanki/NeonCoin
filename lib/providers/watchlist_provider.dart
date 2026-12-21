@@ -45,7 +45,7 @@ class WatchListProvider extends BaseViewModel {
   }
 
   /// Được [AuthProvider] gọi ngay sau khi đăng nhập OIDC thành công:
-  /// gộp watchlist cục bộ trên máy với watchlist server (khử trùng), rồi
+  /// gộp watchlist cục bộ trên máy với watchlist server , rồi
   /// xoá danh sách khách trên máy để tài khoản khác đăng nhập sau không bị lẫn.
   Future<void> syncOnLogin() async {
     final remote = _watchlistRepo;
@@ -220,9 +220,12 @@ class WatchListProvider extends BaseViewModel {
     }
 
     _market = List.unmodifiable(_market.where((coin) => coin.id != normalized));
-    if (_initialized) {
-      setState(_market.isEmpty ? ViewState.empty : ViewState.ready);
+    final nextState = _market.isEmpty ? ViewState.empty : ViewState.ready;
+
+    if (_initialized && state != nextState) {
+      setState(nextState);
     } else {
+      // Danh sách đã thay đổi dù ViewState có thể giữ nguyên.
       safeNotify();
     }
     return true;

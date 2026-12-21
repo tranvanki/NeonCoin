@@ -8,7 +8,9 @@ import 'package:hhmmobile/core/utils/extensions/context_x.dart';
 import 'package:hhmmobile/core/utils/formatters.dart';
 import 'package:hhmmobile/data/model/crypto/coin_market.dart';
 import 'package:hhmmobile/data/repository/market_repository.dart';
+import 'package:hhmmobile/providers/watchlist_provider.dart';
 import 'package:hhmmobile/views/widgets/price_change.dart';
+import 'package:provider/provider.dart';
 
 class CoinDetailScreen extends StatefulWidget {
   const CoinDetailScreen({
@@ -56,15 +58,43 @@ class _CoinDetailState extends State<CoinDetailScreen> {
     });
   }
 
+  Future<void> _toggleWatchlist(String coinId) async {
+    final watchlist = context.read<WatchListProvider>();
+    final updated = await watchlist.toggleCoin(coinId);
+    if (!mounted || updated) return;
+
+    final failure = watchlist.failure;
+    if (failure != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(failure.message)),
+      );
+      watchlist.clearFailure();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final watchlist = context.watch<WatchListProvider>();
     final coin = _coin;
     final textTheme = Theme.of(context).textTheme;
+    final isWatching = watchlist.isWatching(coin?.id ?? widget.coinId);
     return Scaffold(
         appBar: AppBar(
             title: Text(coin != null
                 ? '${coin.symbol.toUpperCase()}/USD'
-                : widget.coinId)),
+                : widget.coinId),
+            actions: [
+              IconButton(
+                  tooltip: isWatching
+                      ? 'Bỏ theo dõi ${coin?.name ?? widget.coinId}'
+                      : 'Theo dõi ${coin?.name ?? widget.coinId}',
+                  onPressed:
+                      coin == null ? null : () => _toggleWatchlist(coin.id),
+                  icon: Icon(
+                    isWatching ? Icons.star_rounded : Icons.star_border_rounded,
+                    color: isWatching ? AppColors.accent : null,
+                  )),
+            ]),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : coin == null

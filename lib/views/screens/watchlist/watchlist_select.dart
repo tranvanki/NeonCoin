@@ -83,9 +83,10 @@ class _WatchlistSelectState extends State<WatchlistSelect> {
     final watchlist = context.watch<WatchListProvider>();
 
     return Scaffold(
+      // resizeToAvoidBottomInset: true,
       appBar: AppBar(title: const Text('Chọn coin theo dõi')),
       body: SafeArea(
-        bottom: false,
+        bottom: true,
         child: Column(
           children: [
             Padding(
@@ -107,8 +108,8 @@ class _WatchlistSelectState extends State<WatchlistSelect> {
                 ),
               ),
             ),
-            if (provider.isSearching)
-              const LinearProgressIndicator(minHeight: 2),
+            // if (provider.isSearching)
+            //   const LinearProgressIndicator(minHeight: 2),
             Expanded(child: _body(provider, watchlist)),
             Padding(
               padding: const EdgeInsets.all(AppSpacing.md),

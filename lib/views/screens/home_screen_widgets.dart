@@ -263,7 +263,7 @@ class HomeQuickAction extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 20,
-                  backgroundColor: color.withValues(alpha: 0.15),
+                  backgroundColor: color.withValues(alpha: 0.36),
                   child: Icon(icon, size: 21, color: color),
                 ),
                 const SizedBox(height: AppSpacing.sm),
