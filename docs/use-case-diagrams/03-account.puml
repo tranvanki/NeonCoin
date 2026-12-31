@@ -1,0 +1,33 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+title Account
+
+actor "Guest User" as Guest
+actor "Authenticated Trader" as Trader
+rectangle "NeonCoin Mobile App" {
+  usecase "UC-13\nSign In" as UC13
+  usecase "UC-14\nSynchronize Watchlist" as UC14
+  usecase "UC-15\nSign Out" as UC15
+  usecase "UC-16\nView Account Profile" as UC16
+  usecase "UC-17\nView Demo Wallet" as UC17
+
+  UC13 ..> UC14 : <<include>>
+}
+actor "Keycloak Identity\nProvider" as Keycloak
+actor "CoinGecko API" as Gecko
+actor "NeonCoin Server\n(BFF)" as Server
+
+Guest -- UC13
+Trader -- UC15
+Trader -- UC16
+Trader -- UC17
+UC13 -- Keycloak
+UC15 -- Keycloak
+UC13 -- Server
+UC14 -- Server
+UC14 -- Gecko
+UC17 -- Server
+UC17 -- Gecko
+@enduml

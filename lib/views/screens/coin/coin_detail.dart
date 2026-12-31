@@ -9,6 +9,7 @@ import 'package:hhmmobile/core/utils/formatters.dart';
 import 'package:hhmmobile/data/model/crypto/coin_market.dart';
 import 'package:hhmmobile/data/repository/market_repository.dart';
 import 'package:hhmmobile/providers/watchlist_provider.dart';
+import 'package:hhmmobile/views/widgets/market/market_chart.dart';
 import 'package:hhmmobile/views/widgets/price_change.dart';
 import 'package:provider/provider.dart';
 
@@ -192,13 +193,14 @@ class _CoinDetailBody extends StatelessWidget {
           const Divider(
             height: 10,
           ),
+          MarketChart(coinId: coin.id),
           //add  bottomnavigation, make it bottom
         ],
       ),
     );
   }
 }
-
+//
 class _MetricItem extends StatelessWidget {
   const _MetricItem({
     required this.label,

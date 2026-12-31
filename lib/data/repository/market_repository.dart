@@ -5,6 +5,7 @@ import '../../core/network/api_endpoints.dart';
 import '../../core/network/binance_api_client.dart';
 import '../../core/result/result.dart';
 import '../model/crypto/coin_category.dart';
+import '../model/crypto/market_price_point.dart';
 import '../model/system/global_stats.dart';
 
 class MarketRepository {
@@ -76,6 +77,40 @@ class MarketRepository {
       cancelToken: cancelToken,
       parser: Parsers.listOf(CoinMarketModel.fromJson),
     );
+  }
+
+  /// `GET /coins/{id}/market_chart` — lịch sử giá của một coin.
+  Future<Result<List<MarketPricePoint>>> getMarketChart(
+    String coinId, {
+    String vsCurrency = 'usd',
+    int days = 7,
+    ApiCancelToken? cancelToken,
+  }) =>
+      _api.get<List<MarketPricePoint>>(
+        ApiEndpoints.marketChart(coinId),
+        query: {'vs_currency': vsCurrency, 'days': days},
+        cancelToken: cancelToken,
+        parser: _parseMarketChart,
+      );
+
+  static List<MarketPricePoint> _parseMarketChart(Object? json) {
+    if (json is! Map || json['prices'] is! List) {
+      return const [];
+    }
+
+    return (json['prices'] as List)
+        .whereType<List>()
+        .where(
+            (entry) => entry.length >= 2 && entry[0] is num && entry[1] is num)
+        .map(
+          (entry) => MarketPricePoint(
+            timestamp: DateTime.fromMillisecondsSinceEpoch(
+              (entry[0] as num).toInt(),
+            ),
+            price: (entry[1] as num).toDouble(),
+          ),
+        )
+        .toList(growable: false);
   }
 
   /// `GET /global` — vốn hoá, khối lượng và tỷ trọng BTC/ETH toàn thị trường.

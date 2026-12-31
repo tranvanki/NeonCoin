@@ -164,7 +164,7 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
         confirmLabel: 'Mở trang Tài khoản',
       );
       if (goLogin && mounted) {
-        await context.push(AppRoutes.account);
+        await context.push(AppRoutes.login);
         if (mounted && auth.isAuthenticated) {
           await viewModel.loadBalance(widget.coin.symbol);
         }
@@ -176,8 +176,7 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
     final isBuy = viewModel.side == TradeSide.buy;
     final isMarketBuy = isBuy && viewModel.orderType == SellOrderType.market;
     final rawInput = _qtyController.text.trim();
-    final parsedInput =
-        double.tryParse(rawInput.replaceAll(',', '.')) ?? 0;
+    final parsedInput = double.tryParse(rawInput.replaceAll(',', '.')) ?? 0;
 
     final actionVerb = isBuy ? 'Mua' : 'Bán';
     final summaryLine = isMarketBuy
@@ -250,9 +249,8 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
     }
 
     final balanceAsset = viewModel.balanceAssetFor(symbol);
-    final inputLabel = isMarketBuy
-        ? 'Số tiền mua'
-        : (isBuy ? 'Số lượng mua' : 'Số lượng bán');
+    final inputLabel =
+        isMarketBuy ? 'Số tiền mua' : (isBuy ? 'Số lượng mua' : 'Số lượng bán');
 
     return Theme(
       data: Theme.of(context).copyWith(
@@ -270,7 +268,7 @@ class _SellCoinScreenState extends State<SellCoinScreen> {
               children: [
                 if (auth != null && !auth.isAuthenticated) ...[
                   _AuthNoticeBanner(
-                    onTapLogin: () => context.push(AppRoutes.account),
+                    onTapLogin: () => context.push(AppRoutes.login),
                   ),
                   const SizedBox(height: 14),
                 ],
@@ -726,8 +724,7 @@ class _OrderTypeTabItem extends StatelessWidget {
             height: 2.5,
             width: double.infinity,
             decoration: BoxDecoration(
-              color:
-                  isSelected ? _TradePalette.cyanAccent : Colors.transparent,
+              color: isSelected ? _TradePalette.cyanAccent : Colors.transparent,
               borderRadius: BorderRadius.circular(2),
             ),
           ),

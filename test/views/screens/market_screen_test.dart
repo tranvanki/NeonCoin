@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hhmmobile/app/di/service_locator.dart';
 import 'package:hhmmobile/app/router/app_routes.dart';
 import 'package:hhmmobile/core/error/failure.dart';
 import 'package:hhmmobile/core/result/result.dart';
+import 'package:hhmmobile/core/storage/local_storage.dart';
 import 'package:hhmmobile/data/model/crypto/coin_market.dart';
 import 'package:hhmmobile/data/model/system/global_stats.dart';
+import 'package:hhmmobile/data/repository/market_repository.dart';
 import 'package:hhmmobile/providers/market_provider.dart';
+import 'package:hhmmobile/providers/watchlist_provider.dart';
 import 'package:hhmmobile/views/screens/coin/coin_detail.dart';
 import 'package:hhmmobile/views/screens/market/market_screen.dart';
+import 'package:hhmmobile/views/widgets/market/market_chart.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_market_repository.dart';
 
@@ -17,8 +23,10 @@ void main() {
   group('MarketScreen', () {
     late FakeMarketRepository repository;
     late MarketProvider provider;
+    late WatchListProvider watchlist;
 
-    setUp(() {
+    setUp(() async {
+      await sl.reset();
       repository = FakeMarketRepository()
         ..globalResult = const Ok(
           GlobalStats(
@@ -48,6 +56,15 @@ void main() {
             );
       provider = MarketProvider(repository: repository);
       addTearDown(provider.dispose);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      watchlist = WatchListProvider(
+        repository: repository,
+        storage: LocalStorage(prefs),
+      );
+      addTearDown(watchlist.dispose);
+      sl.registerSingleton<MarketRepository>(repository);
+      addTearDown(() async => sl.reset());
     });
 
     Future<void> pumpScreen(
@@ -170,7 +187,10 @@ void main() {
       await tester.pumpWidget(
         ChangeNotifierProvider<MarketProvider>.value(
           value: provider,
-          child: MaterialApp.router(routerConfig: router),
+          child: ChangeNotifierProvider<WatchListProvider>.value(
+            value: watchlist,
+            child: MaterialApp.router(routerConfig: router),
+          ),
         ),
       );
       await tester.pumpAndSettle();
@@ -181,6 +201,11 @@ void main() {
       expect(find.byType(CoinDetailScreen), findsOneWidget);
       expect(find.text('BTC/USD'), findsOneWidget);
       expect(find.text(r'$65,420.50'), findsOneWidget);
+      expect(
+        tester.widget<MarketChart>(find.byType(MarketChart)).coinId,
+        'btc',
+      );
+      expect(repository.chartCoinIds, ['btc']);
     });
   });
 }

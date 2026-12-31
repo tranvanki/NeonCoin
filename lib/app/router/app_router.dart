@@ -97,6 +97,10 @@ class AppRouter {
           builder: (context, state) => const OnboardingScreen(),
         ),
         GoRoute(
+          path: AppRoutes.login,
+          builder: (context, state) => const AccountScreen(),
+        ),
+        GoRoute(
           path: AppRoutes.search,
           builder: (_, __) => const SearchScreen(),
         ),

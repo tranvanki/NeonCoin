@@ -75,16 +75,17 @@ class _AccountScreenState extends State<AccountScreen> {
       appBar: AppBar(
         title: const Text('Tài khoản & Ví Demo'),
         actions: [
-          if (auth.isAuthenticated)
+          if (auth.isAuthenticated) //check user da login hop le
             IconButton(
               tooltip: 'Làm mới Ví Demo',
-              onPressed: wallet.isLoading ? null : wallet.loadDashboard,
+              onPressed: wallet.loadDashboard,
+              //wallet.isLoading ? null : wallet.loadDashboard,
               icon: const Icon(Icons.refresh_rounded),
             ),
         ],
       ),
       body: SafeArea(
-        child: !auth.isAuthenticated
+        child: !auth.isAuthenticated //neu chua xac thuc -> lam khach
             ? _GuestSignInView(
                 isBusy: auth.isBusy,
                 accent: accent,
@@ -103,7 +104,7 @@ class _AccountScreenState extends State<AccountScreen> {
                       onLogout: () => _handleLogout(auth),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    _DemoWalletCard(
+                    _DemoWalletCard(//Ui demo 
                       wallet: wallet,
                       onOpenOrders: () => context.push(AppRoutes.orders),
                     ),

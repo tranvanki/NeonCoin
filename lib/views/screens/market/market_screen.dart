@@ -27,8 +27,6 @@ import '../../widgets/state/state_views.dart';
 /// - `/search/trending` → chip "Xu thế" (sau đó lấy giá bằng `ids=`).
 ///
 /// Bước sau:
-/// - Chạm một hàng để mở chi tiết coin: route `/coins/:id` và `CoinDetail`
-///   chưa dựng ([_CoinRow] chưa có `onTap`).
 /// - Chip "Trên chuỗi": dùng `/onchain/networks/trending_pools`, dữ liệu là
 ///   pool chứ không phải coin nên cần model và hàng riêng.
 /// - Sparkline trong hai thẻ thống kê: cần lịch sử vốn hoá toàn cầu, không

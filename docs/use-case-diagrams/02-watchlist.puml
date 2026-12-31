@@ -1,0 +1,26 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+title Watchlist
+
+actor "App User" as User
+rectangle "NeonCoin Mobile App" {
+  usecase "UC-10\nView Watchlist" as UC10
+  usecase "UC-11\nAdd Coins to Watchlist" as UC11
+  usecase "UC-12\nRemove Coin from Watchlist" as UC12
+}
+actor "CoinGecko API" as Gecko
+actor "Binance Public\nMarket Data" as Binance
+actor "NeonCoin Server\n(BFF)" as Server
+
+User -- UC10
+User -- UC11
+User -- UC12
+UC10 -- Gecko
+UC11 -- Gecko
+UC11 -- Binance
+UC10 -- Server
+UC11 -- Server
+UC12 -- Server
+@enduml

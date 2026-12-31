@@ -56,6 +56,27 @@ void main() {
       });
     });
 
+    group('getMarketChart', () {
+      test('should request history for the given coin id and parse prices',
+          () async {
+        api.responses[ApiEndpoints.marketChart('bitcoin')] = {
+          'prices': [
+            [1766500000000, 98000.5],
+            ['invalid', 98100],
+            [1766503600000, 98125],
+          ],
+        };
+
+        final points = (await repository.getMarketChart('bitcoin')).dataOrNull!;
+
+        expect(api.calls.single.path, ApiEndpoints.marketChart('bitcoin'));
+        expect(api.calls.single.query, {'vs_currency': 'usd', 'days': 7});
+        expect(points, hasLength(2));
+        expect(points.first.price, 98000.5);
+        expect(points.last.price, 98125);
+      });
+    });
+
     group('getGlobalStats', () {
       setUp(() {
         api.responses[ApiEndpoints.global] = {

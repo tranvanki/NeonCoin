@@ -1,0 +1,17 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+title Settings (screen reachable by registered route)
+
+actor "App User" as User
+rectangle "NeonCoin Mobile App" {
+  usecase "UC-25\nChange Display Theme" as UC25
+  usecase "UC-26\nChange App Language" as UC26
+  usecase "UC-27\nClear Image Cache" as UC27
+}
+
+User -- UC25
+User -- UC26
+User -- UC27
+@enduml

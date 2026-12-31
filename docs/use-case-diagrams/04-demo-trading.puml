@@ -1,0 +1,38 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+title Demo trading
+
+actor "App User" as User
+actor "Guest User" as Guest
+actor "Authenticated Trader" as Trader
+Guest --|> User
+Trader --|> User
+
+rectangle "NeonCoin Mobile App" {
+  usecase "UC-18\nPreview Demo Order" as UC18
+  usecase "UC-19\n<i>Place Demo Order</i>" as UC19
+  usecase "UC-20\nPlace Buy Order" as UC20
+  usecase "UC-21\nPlace Sell Order" as UC21
+  usecase "UC-22\nValidate Demo Order" as UC22
+  usecase "UC-23\nView Order History" as UC23
+  usecase "UC-24\nReconcile Order Status" as UC24
+
+  UC20 --|> UC19
+  UC21 --|> UC19
+  UC19 ..> UC18 : <<include>>
+  UC19 ..> UC22 : <<include>>
+  UC24 ..> UC23 : <<extend>>
+}
+actor "NeonCoin Server\n(BFF)" as Server
+
+User -- UC18
+Trader -- UC19
+Trader -- UC23
+Trader -- UC24
+UC18 -- Server
+UC19 -- Server
+UC23 -- Server
+UC24 -- Server
+@enduml

@@ -42,12 +42,12 @@ class AppColors {
   static Color trendDown(bool isDark) => isDark ? errorDark : error;
   // --- Nền tối (Reconciled Cyberpunk Slate Hierarchy) ---------------------
   // Canvas #0B0C15 -> Surface #151829 -> Card #182030 -> Elevated #1E283D -> Variant #222D42 -> Border #263147
-  static const Color bgDark = Color(0xFF0B0C15);
-  static const Color backgroundDark = bgDark;
+  static const Color bgDark = Color.fromARGB(255, 17, 17, 18);
+  static const Color backgroundDark = Color.fromARGB(255, 40, 40, 42);
   static const Color surfaceDark = Color(0xFF151829);
   static const Color cardDark = Color(0xFF182030);
   static const Color cardDarkElevated = Color(0xFF1E283D);
-  static const Color surfaceVariantDark = Color(0xFF222D42);
+  static const Color surfaceVariantDark = Color.fromARGB(255, 81, 81, 83);
   static const Color borderDark = Color(0xFF263147);
   static const Color dividerDark = Color(0xFF263147);
   // --- Nền sáng (Clean Vapor Mist) ---------------------------------------
